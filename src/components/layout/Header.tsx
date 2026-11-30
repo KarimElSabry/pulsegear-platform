@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
 import CartLink from '@/components/cart/CartLink'
 import { useLiveCampaigns } from '@/components/promotions/PromotionsProvider'
+import { menuLabel } from '@/lib/campaign-summary'
 
 const navLinks = [
   { label: 'Products', href: '/products' },
@@ -23,8 +24,8 @@ const navLinks = [
 export default function Header() {
   const pathname = usePathname()
   // While a campaign is live, the HOT DEALS link carries its name (it still goes to the Deals page, which lists the campaign products).
-  const campaign = useLiveCampaigns()[0]
-  const links = navLinks.map((l) => (campaign && l.href === '/deals' ? { ...l, label: `${campaign.name.length > 24 ? `${campaign.name.slice(0, 23)}…` : campaign.name}`.toUpperCase() + ' 🔥' } : l))
+  const dealsLabel = menuLabel(useLiveCampaigns())
+  const links = navLinks.map((l) => (dealsLabel && l.href === '/deals' ? { ...l, label: dealsLabel } : l))
   const supabase = useMemo(() => createBrowserSupabaseClient(), [])
   const [menuOpen, setMenuOpen] = useState(false)
   const [userEmail, setUserEmail] = useState<string | null>(null)

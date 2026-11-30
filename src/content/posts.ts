@@ -36,6 +36,15 @@ export const posts: Post[] = [
     pillar: true,
   },
   {
+    slug: 'training-guide/garmin-official-api-claude-code-dashboard',
+    category: 'training-guide',
+    title: 'Garmin’s Official API Key + Claude Code: Build Your Own Training Dashboard',
+    titleAr: 'مفتاح Garmin الرسمي مع Claude Code: ابني dashboard لتدريبك',
+    excerpt: 'Create your free Personal API key, keep it safe, and let Claude Code pull your Garmin history into a dashboard. Read-only, no password sharing.',
+    readTime: '8 min',
+    updated: '2026-11-30',
+  },
+  {
     slug: 'training-guide/heart-rate-zones',
     category: 'training-guide',
     title: 'Heart Rate Zones: Train Smart, Not Hard',

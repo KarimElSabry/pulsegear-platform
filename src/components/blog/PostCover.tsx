@@ -14,6 +14,7 @@ const BY_SLUG: Record<string, Glyph> = {
   'training-guide/claude-kailo-free-running-coach': 'chat',
   'training-guide/claude-ai-running-coach-setup': 'chat',
   'training-guide/claude-coach-watch-telegram': 'chat',
+  'training-guide/garmin-official-api-claude-code-dashboard': 'watch',
   'gear-guide/beginners-guide': 'book',
   'gear-guide/best-heart-rate-monitors': 'pulse',
   'gear-guide/best-gps-watches': 'watch',

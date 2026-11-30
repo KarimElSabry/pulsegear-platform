@@ -80,8 +80,8 @@ async function getHomeData(): Promise<HomeData> {
 
 export default async function HomePage() {
   const { featured, deals, stats, brands, categories } = await getHomeData()
-  // the campaign that is live right now (the page refreshes every minute); without the campaign tables there is simply none
-  const campaign = (await loadLiveCampaigns(createAdminSupabaseClient(), new Date(), { perCampaign: 10 }).catch(() => []))[0]
+  // every campaign that is live right now, ending-first (the page refreshes every minute); without the campaign tables there are none
+  const campaigns = await loadLiveCampaigns(createAdminSupabaseClient(), new Date(), { perCampaign: 10 }).catch(() => [])
 
   return (
     <>
@@ -89,7 +89,7 @@ export default async function HomePage() {
       <StatsStrip stats={stats} />
       <BrandMarquee brands={brands} />
 
-      {campaign && <CampaignSection campaign={campaign} />}
+      {campaigns.map((c) => <CampaignSection key={c.id} campaign={c} />)}
 
       {/* Shop by category (live: only categories with available products) */}
       {categories.length > 0 && (
