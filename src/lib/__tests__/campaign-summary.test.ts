@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { barHeadline, bestPercent, campaignsKey, menuLabel } from './campaign-summary'
+import { barHeadline, bestPercent, campaignsKey, menuLabel } from '../campaign-summary'
 
 const a = { id: 2, name: 'Early White Friday', maxPercent: 30 }
 const b = { id: 1, name: 'Polar Week', maxPercent: 50 }
