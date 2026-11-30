@@ -22,7 +22,7 @@ import type { Deal } from '@/types/deals'
 import { getOpenProductRequests } from '../deals/actions'
 import { getDiscountCodes } from '../sales/actions'
 import { deleteOrderEvent, editOrderEvent, setEventHidden } from './actions'
-import { AssignForm, CopyLinkButton, ExpectedDeliveryForm, StatusForm, type AccountOption } from './OrderForms'
+import { CopyLinkButton, OrderControls, StatusForm, type AccountOption } from './OrderForms'
 import { DeleteDealButton, EditDealButton, NewOrderButton } from './OrderEditors'
 
 export const dynamic = 'force-dynamic'
@@ -161,15 +161,21 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
         {ids.length > 0 && (
           <div className="space-y-3 border-t border-zinc-800 pt-3">
-            <StatusForm dealIds={ids} status={live[0].status} allowCancel={o.kind === 'manual'} />
+            <OrderControls
+              dealIds={ids}
+              status={live[0].status}
+              expected={live[0].expected_delivery_date?.slice(0, 10) ?? ''}
+              current={first?.user_id ?? null}
+              accounts={options}
+              suggestedId={sug[0]?.account.user_id}
+              allowCancel={o.kind === 'manual'}
+            />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <ExpectedDeliveryForm dealIds={ids} expected={live[0].expected_delivery_date?.slice(0, 10) ?? ''} />
               <CopyLinkButton trackUrl={trackUrl(first?.checkout_code ?? first?.order_code ?? null)} />
               <a href={trackUrl(first?.checkout_code ?? first?.order_code ?? null)} target="_blank" rel="noopener noreferrer" className="text-xs text-zinc-400 hover:text-white underline">Open what the customer sees</a>
               {sendUpdate && <a href={sendUpdate} target="_blank" rel="noopener noreferrer" className="text-xs bg-green-700 hover:bg-green-600 text-white font-semibold px-3 py-1.5 rounded-lg">💬 Send the latest update on WhatsApp</a>}
             </div>
             {sug.length > 0 && <p className="text-xs text-blue-300">Suggested account: {sug.map((s) => `${s.account.name || s.account.email} (same ${s.reason})`).join(', ')}</p>}
-            <AssignForm dealIds={ids} current={first?.user_id ?? null} accounts={options} suggestedId={sug[0]?.account.user_id} />
             {live.length > 1 && (
               <details className="text-xs text-zinc-400">
                 <summary className="cursor-pointer hover:text-white">Update one item separately ({live.length} items)</summary>

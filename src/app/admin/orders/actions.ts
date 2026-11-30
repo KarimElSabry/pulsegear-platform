@@ -99,6 +99,38 @@ export async function setOrderStatus(_prev: OrderActionResult | null, formData: 
   return { ok: true, message: 'Posted. The customer sees it now.' }
 }
 
+/**
+ * ONE Save for the whole order: status (+ comment), expected delivery date and linked account together.
+ * Only the parts you changed are written (the form sends what was saved when the page loaded, as original_*).
+ * Each part reports separately, so if one fails you are told which, and the others stay saved.
+ */
+export async function saveOrder(_prev: OrderActionResult | null, formData: FormData): Promise<OrderActionResult> {
+  await assertAdmin()
+  const dealIds = dealIdsOf(formData)
+  if (dealIds.length === 0) return { ok: false, message: 'Missing order.' }
+  const text = (k: string) => (typeof formData.get(k) === 'string' ? (formData.get(k) as string).trim() : '')
+  const comment = text('comment')
+  const accountChanged = text('user_id') !== text('original_user_id')
+  const dateChanged = text('expected_delivery_date') !== text('original_expected_delivery_date')
+  const statusChanged = text('status') !== text('original_status')
+
+  const saved: string[] = []
+  const failed: string[] = []
+  const run = async (name: string, fn: (prev: OrderActionResult | null, fd: FormData) => Promise<OrderActionResult>) => {
+    let r: OrderActionResult
+    try { r = await fn(null, formData) } catch (err) { r = { ok: false, message: err instanceof Error ? err.message : 'Could not save.' } }
+    if (r.ok) saved.push(name); else failed.push(`${name}: ${r.message}`)
+  }
+  if (accountChanged) await run('account', assignDealToAccount)
+  if (dateChanged) await run('delivery date', saveExpectedDelivery)
+  // the status goes last: it also tells the customer, so it should only happen once the rest is in place
+  if (statusChanged || comment) await run(statusChanged ? 'status' : 'comment', setOrderStatus)
+
+  if (saved.length === 0 && failed.length === 0) return { ok: true, message: 'Nothing to save: no changes.' }
+  if (failed.length > 0) return { ok: false, message: `${saved.length ? `Saved ${saved.join(', ')}. ` : ''}Not saved: ${failed.join(' | ')}` }
+  return { ok: true, message: `Saved: ${saved.join(', ')}.` }
+}
+
 /** Removes one update from the log (for a mistake). The order status itself is not changed. */
 export async function deleteOrderEvent(formData: FormData): Promise<void> {
   await assertAdmin()
