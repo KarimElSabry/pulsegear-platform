@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { FakeDb } from './fakeDb'
-import { applyAnchors, applyChanges, cleanSettings, loadProducts, loadSettings, parseApprovals, recentBatches, runDaily, stillProposed, saveProductFlags, saveSettings, undoBatch } from '../pricing-service'
+import { applyAnchors, applyChanges, cleanSettings, loadProducts, loadSettings, parseApprovals, parseEurInput, recentBatches, runDaily, stillProposed, saveProductFlags, saveSettings, undoBatch } from '../pricing-service'
 import { DEFAULT_PRICING } from '../repricing'
 
 const asDb = (f: FakeDb) => f as unknown as SupabaseClient
@@ -169,6 +169,37 @@ describe('runDaily', () => {
     f.rows('pricing_settings')[0].manual_rate = 64
     const r = await runDaily(asDb(f), { notify: async () => true, fetchImpl: rateFetch(57) })
     expect(r.rate).toBe(64)
+  })
+})
+
+describe('euro price corrections', () => {
+  it('parses what was typed without ever wiping a price by accident', () => {
+    expect(parseEurInput(null)).toEqual({ value: undefined })
+    expect(parseEurInput('')).toEqual({ value: null })
+    expect(parseEurInput(' 1,299.456 ')).toEqual({ value: 1299.46 })
+    for (const bad of ['abc', '0', '-5', '99999999']) expect(parseEurInput(bad).error).toBeTruthy()
+  })
+  it('saves a corrected store price, and leaves it alone when the field is absent', async () => {
+    const f = new FakeDb(); seed(f)
+    await saveProductFlags(asDb(f), [{ id: 1, follows: true, costEur: null, storeEur: 450 }], 60)
+    expect(f.rows('products').find((p) => p.id === 1)!.original_price).toBe(450)
+    await saveProductFlags(asDb(f), [{ id: 1, follows: true, costEur: null }], 60)
+    expect(f.rows('products').find((p) => p.id === 1)!.original_price).toBe(450)
+    await saveProductFlags(asDb(f), [{ id: 1, follows: true, costEur: null, storeEur: null }], 60)
+    expect(f.rows('products').find((p) => p.id === 1)!.original_price).toBeNull()
+  })
+})
+
+describe('the weekly job remembers the euro', () => {
+  it('records the rate even when nothing follows the euro yet', async () => {
+    const f = new FakeDb(); seed(f, [{ id: 1, title: 'A', status: 'available', price_egp: 100, follows_eur: false }])
+    await runDaily(asDb(f), { notify: async () => true, fetchImpl: rateFetch(51.5) })
+    expect(f.rows('eur_rate_history')).toHaveLength(1)
+    expect(f.rows('eur_rate_history')[0]).toMatchObject({ rate: 51.5, source: 'live' })
+  })
+  it('a missing history table never stops the job', async () => {
+    const f = new FakeDb(); seed(f); f.failing.add('eur_rate_history')
+    expect(await runDaily(asDb(f), { notify: async () => true, fetchImpl: rateFetch(60.5) })).toMatchObject({ ok: true, followed: 1 })
   })
 })
 

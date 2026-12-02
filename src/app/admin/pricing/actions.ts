@@ -9,7 +9,7 @@ import { getEgpPerEur } from '@/lib/finance/fx'
 import { normalizeDigits } from '@/lib/digits'
 import { planReprice, planSetup } from '@/lib/repricing'
 import {
-  applyChanges, cleanSettings, loadProducts, loadSettings, parseApprovals, saveProductFlags, saveSettings, stillProposed, undoBatch,
+  applyChanges, cleanSettings, loadProducts, loadSettings, parseApprovals, parseEurInput, saveProductFlags, saveSettings, stillProposed, undoBatch,
 } from '@/lib/pricing-service'
 
 export interface PricingActionResult { ok: boolean; message: string }
@@ -49,7 +49,15 @@ export async function saveProductPricing(_prev: PricingActionResult | null, form
   const db = createAdminSupabaseClient()
   const state = await loadSettings(db)
   const { rate } = await getEgpPerEur(state.manualRate)
-  const rows = ids.map((id) => ({ id, follows: formData.get(`follow_${id}`) === 'on', costEur: num(formData.get(`cost_${id}`)) }))
+  // the store price (EUR) can be corrected here; a typo is refused instead of wiping the saved price
+  const bad: number[] = []
+  const rows = ids.map((id) => {
+    const store = parseEurInput(formData.get(`store_${id}`))
+    const cost = parseEurInput(formData.get(`cost_${id}`))
+    if (store.error || cost.error) bad.push(id)
+    return { id, follows: formData.get(`follow_${id}`) === 'on', costEur: cost.value ?? null, storeEur: store.value }
+  })
+  if (bad.length > 0) return { ok: false, message: `Nothing saved. Check the euro amounts of ${bad.length} product${bad.length === 1 ? '' : 's'} (ids ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? '…' : ''}): use a number above 0, or leave empty.` }
   const done = await saveProductFlags(db, rows, rate)
   refresh()
   return { ok: done === rows.length, message: done === rows.length ? `Saved ${done} products.` : `Saved ${done} of ${rows.length}. Did you run the pricing migration?` }

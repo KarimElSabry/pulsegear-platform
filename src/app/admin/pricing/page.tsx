@@ -6,7 +6,8 @@ import { createAdminSupabaseClient } from '@/lib/supabase'
 import { getEgpPerEur } from '@/lib/finance/fx'
 import { costEgp, marginPct, planReprice, planSetup, type PricingSettings } from '@/lib/repricing'
 import { loadProducts, loadSettings, recentBatches } from '@/lib/pricing-service'
-import { ApprovalForm, ProductsForm, SettingsForm, UndoForm } from './PricingForms'
+import { ApprovalForm, EuroInput, ProductsForm, SettingsForm, UndoForm } from './PricingForms'
+import { cairoDay, compareWeek, loadRateHistory, recordRate, weeklyPoints } from '@/lib/eur-rate-history'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,8 +43,17 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const s = state.settings
   const products = live.products
   const params = await searchParams
+
+  // the euro is remembered automatically: last week's rate comes from the record, so you do not type it
+  const now = new Date()
+  const today = cairoDay(now)
+  if (rate) await recordRate(db, rate, source, now)
+  const history = await loadRateHistory(db)
+  const week = rate ? compareWeek(rate, history.points, today, { rate: state.lastRate, at: state.lastRunAt }) : null
   const typed = Number(params.baseline)
-  const baseline = Number.isFinite(typed) && typed > 0 ? typed : rate ? Math.round((rate - 3.5) * 100) / 100 : 0
+  const typedOk = Number.isFinite(typed) && typed > 0
+  const baseline = typedOk ? typed : week?.previous ?? (rate ? Math.round((rate - 3.5) * 100) / 100 : 0)
+  const baselineKind = typedOk ? 'typed' : week?.previous ? 'auto' : 'guess'
 
   const plan = rate ? planReprice(products, rate, s) : null
   const setup = rate && baseline ? planSetup(products, rate, baseline, s) : []
@@ -64,6 +74,28 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         </p>
       </header>
 
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 space-y-2">
+        <h2 className="text-lg font-bold text-white">The euro: this week against last week</h2>
+        {!rate ? <p className="text-sm text-zinc-400">No rate to compare right now.</p> : week?.previous ? (
+          <p className="text-sm text-zinc-300">
+            Last week <b className="text-white">{week.previous.toFixed(2)}</b> ({week.previousDay}) → now <b className="text-white">{rate.toFixed(2)}</b>
+            {' '}<span className={week.changePct! > 0 ? 'text-red-300' : week.changePct! < 0 ? 'text-green-300' : 'text-zinc-400'}>({week.changePct! > 0 ? '+' : ''}{week.changePct}%)</span>.
+            {' '}This is recorded automatically; you do not need to type last week&apos;s rate anywhere.
+          </p>
+        ) : (
+          <p className="text-sm text-zinc-400">
+            {history.ready
+              ? 'Recording has started: today\'s rate is saved automatically, and the comparison with last week appears once a rate that is 5 to 14 days old exists.'
+              : 'To record the euro every week by itself, run supabase/migrations/20261202_01_eur_rate_history.sql in the Supabase SQL editor, then reload.'}
+          </p>
+        )}
+        {history.ready && history.points.length > 0 && (
+          <p className="text-xs text-zinc-500">
+            {weeklyPoints(history.points, today).filter((w) => w.point).map((w) => `${w.weeksAgo === 0 ? 'now' : `${w.weeksAgo}w ago`}: ${w.point!.rate.toFixed(2)}`).join(' · ')}
+          </p>
+        )}
+      </section>
+
       {setup.length > 0 && rate && (
         <section className="rounded-2xl border border-purple-500/40 bg-zinc-900 p-5 space-y-3">
           <h2 className="text-lg font-bold text-white">1. First-time setup: proposed new prices</h2>
@@ -73,9 +105,14 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           </p>
           <form method="get" className="flex flex-wrap items-center gap-2 text-sm text-zinc-300">
             <label htmlFor="baseline">The euro was at</label>
-            <input id="baseline" name="baseline" defaultValue={baseline} inputMode="decimal" autoComplete="off" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white w-24" />
+            <input id="baseline" name="baseline" key={baseline} defaultValue={baseline} inputMode="decimal" autoComplete="off" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-white w-24" />
             <span>when these prices were set.</span>
             <button className="bg-zinc-700 hover:bg-zinc-600 text-white px-3 py-1.5 rounded-lg">Recalculate</button>
+            <span className="text-xs text-zinc-500 w-full">
+              {baselineKind === 'auto' ? `Filled in automatically: last week's recorded rate (${week?.previousDay}). Change it only if these prices were set at another rate.`
+                : baselineKind === 'typed' ? 'You typed this rate.'
+                : 'No recorded rate yet, so this is only a guess. Type the rate your prices were set at.'}
+            </span>
           </form>
           <ApprovalForm kind="setup" baseline={baseline} count={setup.length}>
             <table className="w-full min-w-[700px]">
@@ -140,18 +177,18 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 space-y-3">
         <h2 className="text-lg font-bold text-white">Products: follow the euro and real cost</h2>
-        <p className="text-sm text-zinc-400">Tick the products whose price should move with the euro. Used and one-off items you already paid for usually should not. Cost (in EUR) is optional; it makes the margin exact.</p>
+        <p className="text-sm text-zinc-400">Tick the products whose price should move with the euro. Used and one-off items you already paid for usually should not. Entered a euro price wrong? Correct it in the Store price column and press Save: proposals and margins use the new value straight away. Cost (in EUR) is optional; it makes the margin exact.</p>
         <ProductsForm ids={products.map((p) => p.id)}>
           <table className="w-full min-w-[700px]">
-            <thead><tr><th className={th}>Follows the euro</th><th className={th}>Product</th><th className={th}>Price</th><th className={th}>Store price (EUR)</th><th className={th}>Your cost (EUR)</th><th className={th}>Margin</th></tr></thead>
+            <thead><tr><th className={th}>Follows the euro</th><th className={th}>Product</th><th className={th}>Price</th><th className={th}>Store price (EUR) · editable</th><th className={th}>Your cost (EUR)</th><th className={th}>Margin</th></tr></thead>
             <tbody className="divide-y divide-zinc-800">
               {products.map((p) => (
                 <tr key={p.id}>
                   <td className={td}><input type="checkbox" name={`follow_${p.id}`} defaultChecked={p.follows_eur} aria-label={`${p.title} follows the euro`} /></td>
                   <td className={`${td} max-w-xs truncate`} title={p.title}>{p.title}</td>
                   <td className={td}>{fmt(p.price_egp)}</td>
-                  <td className={td}>{p.original_price ? `€${fmt(p.original_price)}` : '–'}</td>
-                  <td className={td}><input name={`cost_${p.id}`} defaultValue={p.cost_eur ?? ''} inputMode="decimal" autoComplete="off" className="bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white w-24 text-sm" aria-label={`Cost of ${p.title} in EUR`} /></td>
+                  <td className={td}><EuroInput name={`store_${p.id}`} saved={p.original_price ?? null} label={`Store price of ${p.title} in EUR`} /></td>
+                  <td className={td}><EuroInput name={`cost_${p.id}`} saved={p.cost_eur ?? null} label={`Cost of ${p.title} in EUR`} /></td>
                   <td className={td}>{rate ? <Margin value={marginPct(p.price_egp, costEgp(p, rate, s))} s={s} /> : '–'}</td>
                 </tr>
               ))}

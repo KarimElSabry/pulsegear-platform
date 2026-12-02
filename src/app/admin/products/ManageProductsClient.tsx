@@ -12,6 +12,7 @@ import { uploadProductPhoto } from '@/lib/product-photo-upload'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
 import { filterProducts, statusCounts, type StatusFilter } from '@/lib/product-admin-filter'
 import { deleteProduct, updateProductStatus, triggerVintedSync } from '@/app/admin/actions'
+import { parseEurInput } from '@/lib/euro-price'
 
 interface Props {
   products: Product[]
@@ -402,6 +403,9 @@ function EditProductModal({
   onSave: (updated: Product) => void
 }) {
   const [form, setForm]       = useState<Product>({ ...product })
+  // the official store price in EUR, kept as text while you type
+  const savedEuro = product.original_price === null || product.original_price === undefined ? '' : String(product.original_price)
+  const [euro, setEuro] = useState(savedEuro)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
   const [tab, setTab]         = useState<'details' | 'images' | 'options'>('details')
@@ -451,8 +455,10 @@ function EditProductModal({
   }
 
   const handleSubmit = async () => {
-    setLoading(true)
     setError(null)
+    const euroCheck = parseEurInput(euro)
+    if (euroCheck.error) { setError('The euro price must be a number above 0, or empty.'); return }
+    setLoading(true)
     try {
       const res = await fetch(`/api/products/${product.id}`, {
         method:  'PATCH',
@@ -467,6 +473,8 @@ function EditProductModal({
           status:           form.status,
           featured:         form.featured,
           discount_enabled: form.discount_enabled,
+          // only sent when you changed it
+          ...(euro.trim() !== savedEuro ? { original_price: euroCheck.value } : {}),
         }),
       })
       if (!res.ok) throw new Error('Failed to update product')
@@ -552,10 +560,18 @@ function EditProductModal({
               </div>
             </div>
 
-            <div>
-              <label className="text-zinc-400 text-sm mb-1 block">Price (EGP)</label>
-              <input name="price_egp" type="number" value={form.price_egp} onChange={handleChange}
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500" />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-zinc-400 text-sm mb-1 block">Price (EGP)</label>
+                <input name="price_egp" type="number" value={form.price_egp} onChange={handleChange}
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="text-zinc-400 text-sm mb-1 block">Official store price (EUR)</label>
+                <input name="original_price" value={euro} onChange={(e) => setEuro(e.target.value)} inputMode="decimal" autoComplete="off" placeholder="e.g. 99.99"
+                  className={`w-full bg-zinc-800 border rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-blue-500 ${euro.trim() !== savedEuro ? 'border-amber-400' : 'border-zinc-700'}`} />
+                <p className="text-xs text-zinc-500 mt-1">Used by Admin → Pricing for margins and euro proposals. Changing it does not change the EGP price.</p>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

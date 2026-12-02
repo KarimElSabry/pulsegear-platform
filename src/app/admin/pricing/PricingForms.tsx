@@ -88,3 +88,21 @@ export function UndoForm({ batchId }: { batchId: string }) {
     </form>
   )
 }
+
+/**
+ * A euro amount you can correct. Shows exactly what you typed (also when saving is refused), and follows the saved value
+ * when the page reloads it, so it never looks "reverted" or "not saved".
+ */
+export function EuroInput({ name, saved, label }: { name: string; saved: number | null; label: string }) {
+  const savedText = saved === null ? '' : String(saved)
+  const [text, setText] = useState(savedText)
+  const [seen, setSeen] = useState(savedText)
+  if (savedText !== seen) { setSeen(savedText); setText(savedText) }
+  const changed = text.trim() !== savedText
+  return (
+    <input
+      name={name} value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" autoComplete="off" aria-label={label}
+      className={`bg-zinc-800 border rounded-lg px-2 py-1 text-white w-24 text-sm ${changed ? 'border-amber-400' : 'border-zinc-700'}`}
+    />
+  )
+}

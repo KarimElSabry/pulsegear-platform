@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
+import { parseEurInput } from '@/lib/euro-price'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -62,6 +63,12 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
     if (body.condition !== undefined) updates.condition = body.condition || null
     if (body.price_egp !== undefined) updates.price_egp = Number(body.price_egp)
     if (body.description !== undefined) updates.description = body.description || null
+    // The official store price in EUR (the one typed as "Original Price (EUR)" when adding). Empty clears it; a typo is refused.
+    if (body.original_price !== undefined) {
+      const eur = parseEurInput(body.original_price)
+      if (eur.error || eur.value === undefined) return NextResponse.json({ error: 'The euro price must be a number above 0 (or empty).' }, { status: 400 })
+      updates.original_price = eur.value
+    }
     if (body.status !== undefined) updates.status = body.status
     if (body.featured !== undefined) updates.featured = Boolean(body.featured)
     if (body.is_reservable !== undefined) {
@@ -118,6 +125,7 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
     revalidatePath('/products')
     revalidatePath(`/products/${data.slug}`)
     revalidatePath('/admin/products')
+    revalidatePath('/admin/pricing')
 
     return NextResponse.json(data)
   } catch (err: any) {

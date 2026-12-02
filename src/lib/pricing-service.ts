@@ -9,6 +9,10 @@ import { randomUUID } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { escapeTelegramHtml } from '@/lib/telegram'
 import { getEgpPerEur } from '@/lib/finance/fx'
+import { recordRate } from '@/lib/eur-rate-history'
+import { parseEurInput } from '@/lib/euro-price'
+
+export { parseEurInput }
 import { DEFAULT_PRICING, describeMove, planReprice, type Plan, type PricingSettings, type RepriceProduct } from '@/lib/repricing'
 
 type Db = SupabaseClient
@@ -175,10 +179,11 @@ export async function recentBatches(db: Db, limit = 8): Promise<BatchSummary[]> 
   return [...byBatch.values()].slice(0, limit)
 }
 
-export async function saveProductFlags(db: Db, rows: { id: number; follows: boolean; costEur: number | null }[], rate: number | null): Promise<number> {
+export async function saveProductFlags(db: Db, rows: { id: number; follows: boolean; costEur: number | null; storeEur?: number | null }[], rate: number | null): Promise<number> {
   let done = 0
   for (const r of rows) {
     const patch: Record<string, unknown> = { follows_eur: r.follows, cost_eur: r.costEur !== null && r.costEur > 0 ? r.costEur : null }
+    if (r.storeEur !== undefined) patch.original_price = r.storeEur
     const { error } = await db.from('products').update(patch).eq('id', r.id)
     if (error) continue
     done++
@@ -215,10 +220,14 @@ export async function runDaily(db: Db, deps: { notify: (html: string) => Promise
   const live = await loadProducts(db)
   if (!live.ok) return { ok: true, skipped: 'Run the pricing migration first (supabase/migrations/20261026_01_repricing.sql).' }
 
+  // the rate is remembered every week (even before a product follows the euro) so the pricing page can compare weeks by itself
+  const fx = await getEgpPerEur(state.manualRate, deps.fetchImpl)
+  const rate = fx.rate
+  await recordRate(db, rate, fx.source)
+
   const followed = live.products.filter((p) => p.follows_eur)
   if (followed.length === 0) return { ok: true, skipped: 'No product follows the euro yet.', followed: 0 }
 
-  const { rate } = await getEgpPerEur(state.manualRate, deps.fetchImpl)
   if (!rate) return { ok: false, error: 'Could not read the EUR rate (set a manual rate on Admin > Pricing to keep prices moving).' }
 
   const plan = planReprice(live.products, rate, state.settings)
