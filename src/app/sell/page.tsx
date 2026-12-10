@@ -10,6 +10,7 @@ import Testimonials from '@/components/home/Testimonials'
 import { SELLER_REVIEWS } from '@/content/seller-reviews'
 import { PHOTO_GUIDE, COMMISSION_MAX, COMMISSION_MIN, payoutAt } from '@/lib/seller-listings'
 import { SITE_URL } from '@/lib/site'
+import SoldExamples, { type SoldExample } from '@/components/sell/SoldExamples'
 
 export const revalidate = 600
 
@@ -39,16 +40,23 @@ const FAQ: FaqItem[] = [
   { q: 'Is it safe to meet a buyer?', a: 'Meet in a public place in daylight, check the serial number matches, and only hand over the watch when you are both happy. If the buyer pays by bank transfer, wait until the money arrives. We email these tips to both sides.', qAr: 'المقابلة آمنة؟', aAr: 'اتقابلوا في مكان عام نهاراً، اتأكد إن السيريال متطابق، وماتسلّمش الساعة إلا لما الطرفين يرتاحوا. لو الدفع تحويل بنكي استنى لحد ما الفلوس توصل.' },
 ]
 
-async function numbers(): Promise<{ available: number; sold: number; viaClients: number } | null> {
+async function numbers(): Promise<{ available: number; sold: number; viaClients: number; examples: SoldExample[] } | null> {
   try {
     const db = createAdminSupabaseClient()
     const [a, s, c] = await Promise.all([
       db.from('products').select('id', { count: 'exact', head: true }).eq('status', 'available'),
       db.from('products').select('id', { count: 'exact', head: true }).eq('status', 'sold'),
-      db.from('seller_listings').select('id', { count: 'exact', head: true }).eq('status', 'sold'),
+      // every watch sold for a client: the ones you listed by hand and the ones listed through the marketplace are both marked client_listing
+      db.from('products').select('id', { count: 'exact', head: true }).eq('status', 'sold').eq('client_listing', true),
     ])
     if (a.error || s.error) return null
-    return { available: a.count ?? 0, sold: s.count ?? 0, viaClients: c.error ? 0 : c.count ?? 0 }
+    // a pool of real sold client watches with a public photo; each visitor sees a different few (see SoldExamples)
+    const { data: rows } = await db.from('products').select('id, title, images:product_images(image_url, is_primary, display_order)').eq('status', 'sold').eq('client_listing', true).order('sold_at', { ascending: false, nullsFirst: false }).limit(16)
+    const examples: SoldExample[] = ((rows as { id: number; title: string; images: { image_url: string; is_primary: boolean; display_order: number }[] | null }[] | null) ?? []).flatMap((r) => {
+      const img = [...(r.images ?? [])].sort((x, y) => Number(y.is_primary) - Number(x.is_primary) || x.display_order - y.display_order)[0]
+      return img?.image_url ? [{ id: Number(r.id), title: r.title, image: img.image_url }] : []
+    })
+    return { available: a.count ?? 0, sold: s.count ?? 0, viaClients: c.error ? 0 : c.count ?? 0, examples }
   } catch { return null }
 }
 
@@ -126,6 +134,7 @@ export default async function SellPage() {
               <div key={String(l)} className="card p-6"><p className="text-4xl font-black text-white">{Number(v).toLocaleString('en-US')}</p><p className="mt-1 text-sm text-zinc-400">{l}</p></div>
             ))}
           </div>
+          <SoldExamples pool={n.examples} />
         </section>
       )}
 

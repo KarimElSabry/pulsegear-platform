@@ -3,17 +3,13 @@
 import { ProductService } from '@/services/productService'
 import Image from 'next/image'
 import { isOptimizable } from '@/lib/image-hosts'
-import { createAdminSupabaseClient } from '@/lib/supabase'
+import { isClientListing } from '@/lib/sellers'
 
 export default async function SoldArchivePage() {
   const soldProducts = await ProductService.getProducts({ status: 'sold' })
 
-  // Which of these were sold for a client through the marketplace (only the product ids are read; nothing private is shown)
-  const forClient = new Set<number>()
-  try {
-    const { data } = await createAdminSupabaseClient().from('seller_listings').select('product_id').eq('status', 'sold').not('product_id', 'is', null)
-    for (const r of (data as { product_id: number }[]) ?? []) forClient.add(Number(r.product_id))
-  } catch { /* the marketplace tables may not exist yet */ }
+  // Watches sold for a client: listed by hand or through the marketplace (both are marked client_listing)
+  const forClient = new Set<number>(soldProducts.filter((p) => isClientListing(p)).map((p) => Number(p.id)))
   const clientCount = soldProducts.filter((p) => forClient.has(Number(p.id))).length
 
   // ✅ Group by month using sold_at or fallback to created_at
