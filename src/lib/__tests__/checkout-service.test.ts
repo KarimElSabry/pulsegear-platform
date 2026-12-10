@@ -45,6 +45,13 @@ const stock = (table: 'products' | 'product_variants', id: number) => db.rows(ta
 const prod = (id: number) => db.rows('products').find((r) => r.id === id)!
 
 describe('quoteCart', () => {
+  it('never sells a marketplace watch through the cart', async () => {
+    db.seed('seller_listings', [{ id: 'l1', product_id: 1, status: 'live' }])
+    const q = await quoteCart(client(), [line(1), line(6)])
+    expect(q.lines[0].problem).toBe('out_of_stock')
+    expect(q.lines[1].problem).toBe('ok')
+    expect(q.buyable).toBe(false)
+  })
   it('prices a one-off item and a stock item from the database, not from the browser', async () => {
     const q = await quoteCart(client(), [line(1), line(2, null, 2)])
     expect(q.buyable).toBe(true)

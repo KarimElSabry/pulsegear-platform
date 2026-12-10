@@ -28,7 +28,7 @@ type Row = { category: string; strap: Side; optical: Side; winner: 'strap' | 'op
 const comparison: Row[] = [
   {
     category: 'Accuracy',
-    strap: { rating: 5, note: 'دقة طبية، بيقيس الـ Electrical Signal مباشرة من القلب. الأدق في السوق.' },
+    strap: { rating: 5, note: 'دقة طبية، بيقيس الـ Electrical Signal مباشرة من القلب. من الأدق في السوق.' },
     optical: { rating: 3, note: 'كويس في الحالات العادية بس بيغلط في الـ Intervals والـ Sprints.' },
     winner: 'strap',
   },

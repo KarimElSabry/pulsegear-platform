@@ -29,7 +29,7 @@ const setupLevels: { level: string; tagline: string; total: string; tone: 'green
     tone: 'green',
     gear: [
       { name: 'Polar H9', role: 'HR Monitor', price: '~3,000 EGP', essential: true, why: 'أساس أي Setup، بدونه مش هتعرف تتدرب بالـ Zones الصح.' },
-      { name: 'Foam Roller', role: 'Recovery', price: '~500 EGP', essential: true, why: 'أهم Recovery Tool وأرخصه، استخدمه يومياً بعد كل تمرين.' },
+      { name: 'Foam Roller', role: 'Recovery', price: '~500 EGP', essential: true, why: 'من أهم أدوات الـ Recovery وأرخصها، استخدمه يومياً بعد كل تمرين.' },
       { name: 'Polar Beat App', role: 'Training App', price: 'مجاناً', essential: true, why: 'بيشتغل مع الـ H9 مباشرة، HR Zones وCalories وWorkout Summary.' },
     ],
     plan: [
@@ -46,8 +46,8 @@ const setupLevels: { level: string; tagline: string; total: string; tone: 'green
     total: '~16,500 EGP',
     tone: 'blue',
     gear: [
-      { name: 'Polar H10', role: 'HR Monitor', price: '~4,500 EGP', essential: true, why: 'الأدق في السوق مع HRV Tracking وذاكرة داخلية.' },
-      { name: 'Coros Pace 3', role: 'GPS Watch', price: '~11,500 EGP', essential: true, why: 'أفضل GPS Watch بسعر معقول، Dual GPS وBattery 38 ساعة.' },
+      { name: 'Polar H10', role: 'HR Monitor', price: '~4,500 EGP', essential: true, why: 'من الأدق في السوق مع HRV Tracking وذاكرة داخلية.' },
+      { name: 'Coros Pace 3', role: 'GPS Watch', price: '~11,500 EGP', essential: true, why: 'GPS Watch بسعر معقول، Dual GPS وBattery 38 ساعة.' },
       { name: 'Foam Roller', role: 'Recovery', price: '~500 EGP', essential: true, why: 'Recovery أساسي، لازم يبقى في الـ Setup من اليوم الأول.' },
       { name: 'Resistance Bands', role: 'Warm-Up & Activation', price: '~500 EGP', essential: false, why: 'للـ Activation قبل التمرين، بيقلل الإصابات بشكل ملحوظ.' },
     ],
@@ -66,8 +66,8 @@ const setupLevels: { level: string; tagline: string; total: string; tone: 'green
     total: '~35,500 EGP',
     tone: 'accent',
     gear: [
-      { name: 'Polar H10', role: 'HR Monitor', price: '~4,500 EGP', essential: true, why: 'الأدق في السوق، أساسي في أي Advanced Setup.' },
-      { name: 'Garmin Forerunner 965', role: 'GPS Watch', price: '~30,000 EGP', essential: true, why: 'أفضل Running Watch، Training Readiness وHRV وOnboard Maps.' },
+      { name: 'Polar H10', role: 'HR Monitor', price: '~4,500 EGP', essential: true, why: 'من الأدق في السوق، أساسي في أي Advanced Setup.' },
+      { name: 'Garmin Forerunner 965', role: 'GPS Watch', price: '~30,000 EGP', essential: true, why: 'من أفضل الـ Running Watches، Training Readiness وHRV وOnboard Maps.' },
       { name: 'Foam Roller', role: 'Daily Recovery', price: '~500 EGP', essential: true, why: 'Recovery يومي أساسي، مش اختياري.' },
       { name: 'Resistance Bands', role: 'Activation', price: '~500 EGP', essential: true, why: 'Activation قبل كل تمرين، مهم للـ Injury Prevention.' },
     ],
@@ -87,8 +87,8 @@ const setupLevels: { level: string; tagline: string; total: string; tone: 'green
     total: '~47,500 EGP',
     tone: 'brand',
     gear: [
-      { name: 'Polar H10', role: 'HR Monitor', price: '~4,500 EGP', essential: true, why: 'الأدق في السوق، أساسي في أي Pro Setup.' },
-      { name: 'Garmin Forerunner 965', role: 'GPS Watch', price: '~30,000 EGP', essential: true, why: 'أفضل Running Watch في السوق، مفيش بديل على المستوى ده.' },
+      { name: 'Polar H10', role: 'HR Monitor', price: '~4,500 EGP', essential: true, why: 'من الأدق في السوق، أساسي في أي Pro Setup.' },
+      { name: 'Garmin Forerunner 965', role: 'GPS Watch', price: '~30,000 EGP', essential: true, why: 'من أفضل الـ Running Watches في السوق، مفيش بديل على المستوى ده.' },
       { name: 'Theragun Prime', role: 'Percussive Recovery', price: '~12,000 EGP', essential: true, why: 'بيسرع الـ Recovery بشكل ملحوظ، ضروري في الـ High Volume Training.' },
       { name: 'Foam Roller', role: 'Daily Recovery', price: '~500 EGP', essential: true, why: 'يكمّل الـ Theragun، استخدمه للـ Large Muscle Groups.' },
       { name: 'Resistance Bands', role: 'Activation', price: '~500 EGP', essential: true, why: 'Activation قبل كل تمرين، مش اختياري على المستوى ده.' },

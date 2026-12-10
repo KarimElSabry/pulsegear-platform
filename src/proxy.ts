@@ -31,8 +31,10 @@ const PUBLIC_API: PublicRule[] = [
   { pattern: /^\/api\/reservations\/release-expired$/ }, // checks CRON_SECRET itself
   { pattern: /^\/api\/cron\/meta-spend$/ }, // checks CRON_SECRET or the admin cookie itself
   { pattern: /^\/api\/cron\/reprice$/ }, // checks CRON_SECRET or the admin cookie itself
+  { pattern: /^\/api\/cron\/listing-maintenance$/ }, // checks CRON_SECRET or the admin cookie itself
   { pattern: /^\/api\/admin-(login|logout)$/ },
   { pattern: /^\/api\/account\/profile$/ }, // checks the Supabase session itself
+  { pattern: /^\/api\/sell\/(upload-url|photos)$/, methods: ['POST'] }, // seller photos: check the Supabase session and own the listing
 ]
 
 function isPublicApi(pathname: string, method: string): boolean {

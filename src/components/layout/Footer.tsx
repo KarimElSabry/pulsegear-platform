@@ -14,6 +14,7 @@ const navLinks = [
   { label: 'Brands', href: '/brands' },
   { label: 'Sold Archive', href: '/sold' },
   { label: 'Request Product', href: '/request-product' },
+  { label: 'Sell Your Watch', href: '/sell' },
   { label: 'Track Order', href: '/track-order' },
   { label: 'Wishlist', href: '/wishlist' },
   { label: 'Blog', href: '/blog' },

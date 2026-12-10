@@ -3,9 +3,18 @@
 import { ProductService } from '@/services/productService'
 import Image from 'next/image'
 import { isOptimizable } from '@/lib/image-hosts'
+import { createAdminSupabaseClient } from '@/lib/supabase'
 
 export default async function SoldArchivePage() {
   const soldProducts = await ProductService.getProducts({ status: 'sold' })
+
+  // Which of these were sold for a client through the marketplace (only the product ids are read; nothing private is shown)
+  const forClient = new Set<number>()
+  try {
+    const { data } = await createAdminSupabaseClient().from('seller_listings').select('product_id').eq('status', 'sold').not('product_id', 'is', null)
+    for (const r of (data as { product_id: number }[]) ?? []) forClient.add(Number(r.product_id))
+  } catch { /* the marketplace tables may not exist yet */ }
+  const clientCount = soldProducts.filter((p) => forClient.has(Number(p.id))).length
 
   // ✅ Group by month using sold_at or fallback to created_at
   const grouped = soldProducts.reduce((acc, product) => {
@@ -35,6 +44,9 @@ export default async function SoldArchivePage() {
         <p className="text-amber-400 font-bold text-lg">
           🔥 {soldProducts.length} item{soldProducts.length !== 1 ? 's' : ''} sold so far!
         </p>
+        {clientCount > 0 && (
+          <p className="text-sky-300 text-sm mt-1">🤝 {clientCount} sold for a Pulse Gear client</p>
+        )}
         <p className="text-amber-600 text-sm mt-1">
           Items go fast — check what's still available!
         </p>
@@ -96,6 +108,9 @@ export default async function SoldArchivePage() {
                       {product.price_egp.toLocaleString()} EGP
                     </p>
                     {/* ✅ sold_at لو موجود، وإلا created_at */}
+                    {forClient.has(Number(product.id)) && (
+                      <p className="mt-1 inline-block rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-300">Sold for a Pulse Gear client</p>
+                    )}
                     <p className="text-xs text-zinc-500 mt-1">
                       Sold{' '}
                       {new Date(product.sold_at ?? product.created_at!).toLocaleDateString('en-US', {

@@ -53,6 +53,8 @@ class Query implements PromiseLike<Result> {
   update(p: Row) { this.mode = 'update'; this.patch = p; return this }
   delete() { this.mode = 'delete'; return this }
   eq(c: string, v: unknown) { this.filters.push((r) => r[c] === v || (v !== null && r[c] !== null && r[c] !== undefined && typeof v === 'string' && typeof r[c] === 'string' && Date.parse(v) === Date.parse(r[c] as string) && /\d{4}-\d{2}-\d{2}T/.test(v))); return this }
+  /** case-insensitive match; supports % as "anything" like the real thing */
+  ilike(c: string, pattern: string) { const re = new RegExp(`^${pattern.replace(/\\(.)/g, '$1').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')}$`, 'i'); this.filters.push((r) => typeof r[c] === 'string' && re.test(r[c] as string)); return this }
   neq(c: string, v: unknown) { this.filters.push((r) => r[c] !== v); return this }
   in(c: string, vs: unknown[]) { this.filters.push((r) => vs.includes(r[c])); return this }
   is(c: string, v: null) { this.filters.push((r) => (r[c] ?? null) === v); return this }

@@ -11,6 +11,7 @@ const tabs = [
   { label: 'Reservations', href: '/account/reservations', icon: '📦' },
   { label: 'My Orders', href: '/account/orders', icon: '🚚' },
   { label: 'Product Requests', href: '/account/requests', icon: '📝' },
+  { label: 'My Watches', href: '/account/watches', icon: '⌚' },
 ]
 
 export default function AccountTabs() {

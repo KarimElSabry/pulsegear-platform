@@ -25,6 +25,7 @@ const NAV_LINKS = [
   { href: '/admin/pricing', label: '💶 Pricing' },
   { href: '/admin/tax', label: '🧾 Tax' },
   { href: '/admin/follow-ups', label: '📣 Follow-ups' },
+  { href: '/admin/listings', label: '🤝 Listings' },
 ]
 
 export default function AdminNav() {

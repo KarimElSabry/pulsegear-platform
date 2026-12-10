@@ -40,7 +40,7 @@ const whySleepMatters = [
   },
   {
     title: 'Immune System Boost',
-    desc: 'الـ Cytokines (بروتينات الجهاز المناعي) بتتفرز أثناء النوم. Athletes بيناموا أقل من 6 ساعات عندهم 4x أكتر احتمال للإصابة بالمرض.',
+    desc: 'الـ Cytokines (بروتينات الجهاز المناعي) بتتفرز أثناء النوم. الـ Athletes اللي بينموا أقل من 6 ساعات بيمرضوا أكتر من اللي بياخدوا نوم كفاية.',
   },
   {
     title: 'Cortisol Regulation',
@@ -261,13 +261,13 @@ const faqs = [
   {
     q: 'How many hours of sleep does a runner need?',
     qAr: 'كام ساعة نوم محتاج كـ Runner؟',
-    a: 'Athletes need 8-10 hours, not the 7-8 that is enough for most people. Sleep is the strongest free performance enhancer there is.',
+    a: 'Many athletes do best with 8 to 10 hours, more than the 7 to 8 most adults need. Sleep is one of the cheapest ways to improve performance.',
     aAr: 'الـ Athletes محتاجين 8-10 ساعات، مش 7-8 زي الناس العادية. Roger Federer بيقول بينام 12 ساعة، LeBron James 10 ساعات. النوم هو الـ Performance Enhancer الأقوى والمجاني.',
   },
   {
     q: 'Does Garmin measure HRV correctly?',
     qAr: 'الـ Garmin بيقيس الـ HRV صح؟',
-    a: 'Forerunner 265, 965 and Fenix 7 measure HRV during sleep with good accuracy. For the highest accuracy, a Polar H10 with the Elite HRV app is the best on the market.',
+    a: 'Forerunner 265, 965 and Fenix 7 measure HRV during sleep with good accuracy. For the highest accuracy, a Polar H10 with the Elite HRV app is more accurate still.',
     aAr: 'الـ Garmin Forerunner 265 و965 والـ Fenix 7 بيقيسوا الـ HRV أثناء النوم بدقة كويسة. للدقة الأعلى، الـ Polar H10 مع Elite HRV App هو الأفضل في السوق.',
   },
   {
@@ -327,7 +327,7 @@ export default function SleepRecoveryPage() {
           items={[
             { value: '+5%', label: 'Sprint speed', sub: 'من 6 لـ 10 ساعات نوم', tone: 'green' },
             { value: '+9%', label: 'Shooting accuracy', sub: 'نفس الدراسة', tone: 'blue' },
-            { value: '4x', label: 'Risk of illness', sub: 'لو بتنام أقل من 6 ساعات', tone: 'accent' },
+            { value: '6h', label: 'Below this, more illness', sub: 'لو بتنام أقل من 6 ساعات', tone: 'accent' },
           ]}
         />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

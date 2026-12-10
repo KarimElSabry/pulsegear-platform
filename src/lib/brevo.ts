@@ -422,6 +422,27 @@ export async function sendWeeklyNewsletter(
   })
 }
 
+/**
+ * One email to one address (order-style messages: a listing was received, someone is interested, an introduction...).
+ * NEVER throws: it returns false (and logs) when Brevo is not set up or refuses, so a failed email never blocks the action behind it.
+ * The caller must build the html with mailText/esc (Brevo refuses code-like text).
+ */
+export async function sendTransactionalEmail(input: { to: string; subject: string; html: string }): Promise<boolean> {
+  try {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.to)) return false
+    const res = await fetch(`${BREVO_API_URL}/smtp/email`, {
+      method: 'POST',
+      headers: { 'api-key': getBrevoApiKey(), 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: { name: getSenderName(), email: getSenderEmail() }, to: [{ email: input.to }], subject: input.subject.slice(0, 200), htmlContent: input.html }),
+    })
+    if (!res.ok) { console.error('[brevo] transactional email refused:', res.status, (await res.text()).slice(0, 300)); return false }
+    return true
+  } catch (err) {
+    console.error('[brevo] transactional email failed:', err instanceof Error ? err.message : err)
+    return false
+  }
+}
+
 export async function sendWishlistSoldAlerts(productId: number): Promise<void> {
   const supabase = createAdminSupabaseClient()
 

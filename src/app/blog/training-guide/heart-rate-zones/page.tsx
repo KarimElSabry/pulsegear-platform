@@ -45,7 +45,7 @@ const faqs = [
     a: 'For easy runs a wrist sensor is fine. For intervals and tempo work a chest strap reacts faster and does not lose the signal when you sweat or grip your arms, which is exactly when the zone boundary matters.',
     aAr: 'في الجري الهادي حساس المعصم كفاية. في الـ intervals والـ tempo الـ chest strap أسرع وأدق ومش بيضيّع الإشارة مع العرق، وده بالظبط الوقت اللي حدود الـ zone فيه مهمة.' },
   { q: 'Why does my Zone 2 pace feel embarrassingly slow?', qAr: 'ليه الـ pace بتاع Zone 2 بطيء بشكل محرج؟',
-    a: 'Because your aerobic base is still being built. That is the point. Within 8 to 12 weeks the same heart rate produces a faster pace. Do not speed up to fix the number, let the number fix itself.',
+    a: 'Because your aerobic base is still being built. Within 8 to 12 weeks the same heart rate produces a faster pace. Keep the effort easy and let the pace improve by itself.',
     aAr: 'لأن الـ aerobic base لسه بيتبني. ده الهدف أصلاً. خلال 8 لـ 12 أسبوع نفس النبض هيديك pace أسرع. متزوّدش السرعة عشان تصلّح الرقم، سيب الرقم يتصلّح لوحده.' },
 ]
 
@@ -114,7 +114,7 @@ export default function HeartRateZonesPage() {
         </div>
       </Section>
 
-      <Section id="eighty-twenty" title="The 80/20 rule" titleAr="قاعدة الـ 80/20: سر الـ Elite Athletes">
+      <Section id="eighty-twenty" title="The 80/20 rule" titleAr="قاعدة الـ 80/20: اللي بيعمله الـ Elite Athletes">
         <StatCards
           items={[
             { value: '80%', label: 'Easy days', sub: 'Zone 1–2 · روح أبطأ مما تتخيل', tone: 'blue' },

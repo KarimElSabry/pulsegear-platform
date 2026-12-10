@@ -16,6 +16,7 @@ const STATIC_ROUTES: { path: string; priority: number; freq: 'daily' | 'weekly' 
   { path: '/brands', priority: 0.6, freq: 'monthly' },
   { path: '/sold', priority: 0.4, freq: 'weekly' },
   { path: '/request-product', priority: 0.6, freq: 'monthly' },
+  { path: '/sell', priority: 0.6, freq: 'monthly' },
   { path: '/faq', priority: 0.5, freq: 'monthly' },
   { path: '/contact', priority: 0.4, freq: 'monthly' },
   { path: '/blog', priority: 0.8, freq: 'weekly' },

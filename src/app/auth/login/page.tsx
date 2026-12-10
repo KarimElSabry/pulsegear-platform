@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
+import { safeNext } from '@/lib/safe-next'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -36,7 +37,7 @@ export default function LoginPage() {
       setSuccess('Logged in successfully. Redirecting...')
 
       setTimeout(() => {
-        window.location.assign('/account')
+        window.location.assign(safeNext(new URLSearchParams(window.location.search).get('next')))
       }, 250)
     } catch (err: any) {
       setError(err?.message || 'Login failed')

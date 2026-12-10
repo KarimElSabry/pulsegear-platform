@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/reprice",
       "schedule": "47 5 * * 1"
+    },
+    {
+      "path": "/api/cron/listing-maintenance",
+      "schedule": "27 6 * * 1"
     }
   ]
 }

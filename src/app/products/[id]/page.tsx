@@ -14,6 +14,8 @@ import { anyVariantBuyable } from '@/lib/stock'
 import { releaseExpired } from '@/lib/checkout-service'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { isClientListing } from '@/lib/sellers'
+import InterestBox from '@/components/sell/InterestBox'
+import { listingForProduct } from '@/lib/seller-listing-service'
 
 type Props = {
   params: Promise<{ id: string }>
@@ -72,6 +74,9 @@ export default async function ProductDetailsPage({ params }: Props) {
   const variants = await loadActiveVariants(db, product.id!)
   const stockProduct = { status: product.status, stock_quantity: product.stock_quantity ?? null, on_demand: product.on_demand === true }
   const buyable = anyVariantBuyable(stockProduct, variants)
+  // A watch listed by a client is never bought through the cart: the owner introduces buyer and seller.
+  const listing = await listingForProduct(db, product.id!).catch(() => null)
+  const place = listing ? [listing.city, listing.region].filter(Boolean).join(', ') : ''
   const url = `${SITE_URL}/products/${product.slug ?? product.id}`
 
   const jsonLd = {
@@ -140,14 +145,22 @@ export default async function ProductDetailsPage({ params }: Props) {
             </div>
           )}
 
-          <PriceSection
-            originalPrice={product.price_egp ?? 0}
-            productId={product.id!}
-            productTitle={product.title}
-            isReservable={product.is_reservable ?? false}
-            discountEnabled={product.discount_enabled ?? true}
-            status={product.status ?? 'available'}
-          />
+          {listing ? (
+            product.status === 'sold' || listing.status === 'sold' ? (
+              <p className="rounded-xl bg-sky-950/30 p-4 font-bold text-sky-200">Sold for a Pulse Gear client</p>
+            ) : (
+              <InterestBox productId={product.id!} priceEgp={product.price_egp ?? 0} place={place} held={product.status === 'reserved'} />
+            )
+          ) : (
+            <PriceSection
+              originalPrice={product.price_egp ?? 0}
+              productId={product.id!}
+              productTitle={product.title}
+              isReservable={product.is_reservable ?? false}
+              discountEnabled={product.discount_enabled ?? true}
+              status={product.status ?? 'available'}
+            />
+          )}
         </div>
       </div>
       </VariantProvider>

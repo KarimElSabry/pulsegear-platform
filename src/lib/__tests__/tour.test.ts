@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { TOUR_STEPS, isDesktop, mobileHint, progressLabel, selectorsFor, shouldAutoStart } from '../tour'
 
 describe('tour', () => {
-  it('has 5 or 6 steps, each with English and Arabic text and selectors', () => {
+  it('has 5 to 7 steps, each with English and Arabic text and selectors', () => {
     expect(TOUR_STEPS.length).toBeGreaterThanOrEqual(5)
-    expect(TOUR_STEPS.length).toBeLessThanOrEqual(6)
+    expect(TOUR_STEPS.length).toBeLessThanOrEqual(7)
     for (const s of TOUR_STEPS) {
       expect(s.title && s.titleAr && s.body && s.bodyAr).toBeTruthy()
       expect(s.desktop.length).toBeGreaterThan(0)
@@ -25,7 +25,7 @@ describe('tour', () => {
   it('hints about the menu on mobile only (not for newsletter)', () => {
     expect(mobileHint(TOUR_STEPS[0], 400)).not.toBeNull()
     expect(mobileHint(TOUR_STEPS[0], 1280)).toBeNull()
-    expect(mobileHint(TOUR_STEPS[5], 400)).toBeNull()
+    expect(mobileHint(TOUR_STEPS.find((x) => x.id === 'newsletter')!, 400)).toBeNull()
   })
   it('auto-starts only on the homepage and only once', () => {
     expect(shouldAutoStart('/', null)).toBe(true)

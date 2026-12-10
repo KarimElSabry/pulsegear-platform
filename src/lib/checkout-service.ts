@@ -71,6 +71,10 @@ export async function quoteCart(db: Db, cart: CartLine[], opts: { discountCode?:
   ])
   const now = opts.now ?? new Date()
   const byId = new Map(products.map((p) => [Number(p.id), p]))
+  // A watch listed by a client is sold through an introduction (commission and safety checks), never through the cart.
+  // If the marketplace tables do not exist yet the query fails and nothing is blocked.
+  const { data: marketplace } = ids.length ? await db.from('seller_listings').select('product_id').in('product_id', ids) : { data: [] }
+  const marketplaceIds = new Set(((marketplace as { product_id: number }[] | null) ?? []).map((r) => Number(r.product_id)))
 
   const lines: QuoteLine[] = cart.map((c): QuoteLine => {
     const p = byId.get(c.productId)
@@ -88,6 +92,7 @@ export async function quoteCart(db: Db, cart: CartLine[], opts: { discountCode?:
 
     const a = availability(stockProduct, variant)
     if (problem === 'ok' && !a.canBuy) problem = a.reason === 'ok' ? 'out_of_stock' : a.reason
+    if (problem === 'ok' && marketplaceIds.has(Number(p.id))) problem = 'out_of_stock'
 
     // a color that comes in several sizes shares its photos between those sizes
     const sameColor = variant ? sameColorIds(colors, variant) : null

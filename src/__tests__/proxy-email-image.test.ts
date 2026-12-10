@@ -15,3 +15,13 @@ describe('the photo link used inside emails is public (visitors are not logged i
     expect(call('/api/email-image').status).toBe(401)
   })
 })
+
+describe('seller photo routes check the Supabase session themselves (so no admin cookie is needed)', () => {
+  it('POST is open to the route, everything else is not', () => {
+    expect(call('/api/sell/upload-url', 'POST').status).toBe(200)
+    expect(call('/api/sell/photos', 'POST').status).toBe(200)
+    expect(call('/api/sell/photos', 'GET').status).toBe(401)
+    expect(call('/api/sell/other', 'POST').status).toBe(401)
+    expect(call('/api/sell/photos/x', 'POST').status).toBe(401)
+  })
+})

@@ -33,7 +33,7 @@ const WINNER_LABEL: Record<Winner, string> = {
 const comparison: Row[] = [
   {
     category: 'GPS Accuracy',
-    garmin: 'Multi-Band GPS، الأدق في السوق حتى في الأماكن المغلقة والمدن الكبيرة. بيـ Lock على الـ Signal بسرعة جداً.',
+    garmin: 'Multi-Band GPS، من الأدق في السوق حتى في الأماكن المغلقة والمدن الكبيرة. بيـ Lock على الـ Signal بسرعة جداً.',
     polar: 'دقيق جداً وكويس بس بياخد وقت أطول شوية في الـ Signal Lock مقارنةً بـ Garmin.',
     winner: 'garmin',
   },

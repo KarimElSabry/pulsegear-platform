@@ -4,6 +4,7 @@
 
 import { useActionState, useMemo, useState } from 'react'
 import { salePrice } from '@/lib/promotions'
+import { addableCount, campaignProductList, type CampaignView } from '@/lib/campaign-product-list'
 import { deleteCampaignAction, emailCampaignAction, saveCampaignAction, setCampaignActiveAction, type CampaignResult } from './actions'
 
 export type OptionLite = { id: number; label: string; name: string; size: string; price: number }
@@ -67,15 +68,16 @@ export function CampaignForm({ products, initial }: { products: ProductLite[]; i
   const [picked, setPicked] = useState<Record<number, string>>(() => Object.fromEntries(initial.items.map((i) => [i.product_id, String(i.percent_off)])))
   // products where only some options (colors / sizes) get the discount: product id -> option ids. Not listed = every option.
   const [limit, setLimit] = useState<Record<number, number[]>>(() => Object.fromEntries(initial.items.filter((i) => i.variant_ids?.length).map((i) => [i.product_id, i.variant_ids as number[]])))
+  // editing a campaign opens on the products already in it; a new one opens on the full list
+  const [view, setView] = useState<CampaignView>(initial.items.length > 0 ? 'chosen' : 'all')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [bulk, setBulk] = useState('20')
 
   const categories = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean) as string[])].sort(), [products])
-  const shown = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return products.filter((p) => (!category || p.category === category) && (!q || `${p.title} ${p.brand ?? ''}`.toLowerCase().includes(q)))
-  }, [products, search, category])
+  const chosenIds = useMemo(() => new Set(Object.keys(picked).map(Number)), [picked])
+  const shown = useMemo(() => campaignProductList(products, chosenIds, view, search, category), [products, chosenIds, view, search, category])
+  const soldChosen = products.filter((p) => p.status === 'sold' && chosenIds.has(p.id)).length
 
   const count = Object.keys(picked).length
   const items = Object.entries(picked).map(([id, pct]) => ({ product_id: Number(id), percent_off: Number(pct), variant_ids: limit[Number(id)]?.length ? limit[Number(id)] : null }))
@@ -124,6 +126,12 @@ export function CampaignForm({ products, initial }: { products: ProductLite[]; i
 
       <div className="space-y-3">
         <p className="text-sm font-bold text-white">Products ({count} chosen)</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {([['chosen', `In this campaign (${count})`], ['all', `Add products (${addableCount(products, chosenIds)} available)`]] as const).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setView(key)} className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${view === key ? 'border-blue-500 bg-blue-600 text-white' : 'border-zinc-600 text-zinc-300 hover:bg-zinc-800'}`}>{label}</button>
+          ))}
+          {soldChosen > 0 && <span className="text-xs text-amber-400">{soldChosen} sold product{soldChosen === 1 ? ' is' : 's are'} still in this campaign: untick {soldChosen === 1 ? 'it' : 'them'}.</span>}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" className={`${input} w-56`} />
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={input}>
@@ -185,7 +193,7 @@ export function CampaignForm({ products, initial }: { products: ProductLite[]; i
                   </tr>
                 )
               })}
-              {shown.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-zinc-500">No products match.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={5} className="p-4 text-center text-zinc-500">{view === 'chosen' && count === 0 ? 'No products yet. Open "Add products" and tick the ones you want.' : 'No products match.'}</td></tr>}
             </tbody>
           </table>
         </div>

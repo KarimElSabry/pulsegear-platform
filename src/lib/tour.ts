@@ -38,6 +38,12 @@ export const TOUR_STEPS: TourStep[] = [
     desktop: ['header nav a[href="/request-product"]'], mobile: [MENU_BUTTON],
   },
   {
+    id: 'sell', title: 'Sell your watch', titleAr: 'بِع ساعتك',
+    body: 'Have a sports watch to sell? List it here with photos. We review it, show it to buyers and introduce you to a serious one. Free to list, commission only if it sells.',
+    bodyAr: 'عندك ساعة رياضية للبيع؟ أضفها هنا مع الصور. نراجعها ونعرضها للمشترين ونعرّفك على مشترٍ جاد. الإضافة مجانية والعمولة فقط عند البيع.',
+    desktop: ['header nav a[href="/sell"]'], mobile: [MENU_BUTTON],
+  },
+  {
     id: 'wishlist', title: 'Save and track', titleAr: 'احفظ وتابع',
     body: 'Use Wishlist to save items you like, and Track Order to follow your shipment with your order ID. No account needed for tracking.',
     bodyAr: 'استخدم قائمة الأمنيات لحفظ ما يعجبك، وتتبّع الطلب لمتابعة شحنتك برقم الطلب. لا تحتاج حساباً للتتبّع.',
