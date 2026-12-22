@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import { cleanScopeInput } from '@/lib/discount-scope'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,7 +23,7 @@ export async function GET() {
 // ── POST ───────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   try {
-    const { code, discount_percent } = await req.json()
+    const { code, discount_percent, brands, productIds } = await req.json()
 
     if (!code || !discount_percent) {
       return NextResponse.json(
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
         code: code.toUpperCase().trim(),
         discount_percent,
         is_active: true,
+        ...(brands || productIds ? cleanScopeInput({ brands, productIds }) : {}),
       })
       .select()
       .single()
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
 // ── PATCH ──────────────────────────────────────────────
 export async function PATCH(req: NextRequest) {
   try {
-    const { id, is_active, discount_percent } = await req.json()
+    const { id, is_active, discount_percent, brands, productIds, setScope } = await req.json()
 
     if (!id) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 })
@@ -66,6 +68,7 @@ export async function PATCH(req: NextRequest) {
     const updates: Record<string, any> = {}
     if (typeof is_active === 'boolean') updates.is_active = is_active
     if (discount_percent !== undefined) updates.discount_percent = discount_percent
+    if (setScope === true) Object.assign(updates, cleanScopeInput({ brands, productIds }))
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ error: 'No updates provided' }, { status: 400 })

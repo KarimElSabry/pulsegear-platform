@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
 import CartLink from '@/components/cart/CartLink'
+import LanguageSwitch from '@/components/i18n/LanguageSwitch'
 import { useLiveCampaigns } from '@/components/promotions/PromotionsProvider'
 import { menuLabel } from '@/lib/campaign-summary'
 
@@ -167,6 +168,7 @@ export default function Header() {
           )}
         </div>
 
+        <LanguageSwitch />
         <CartLink />
 
         <button

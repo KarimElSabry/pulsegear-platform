@@ -67,8 +67,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* set the writing direction before the page paints, so Arabic readers do not see it flip */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('pg_lang')==='ar'&&!location.pathname.startsWith('/admin')){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}catch(e){}" }} />
+      </head>
       <body className="min-h-screen flex flex-col bg-surface-0 font-sans text-white">
         <GoogleAnalytics />
         <MetaPixel />

@@ -454,3 +454,25 @@ describe('client items (listed on behalf of a client)', () => {
     expect(db.rows('deals').every((d) => d.client_listing === undefined)).toBe(true)
   })
 })
+
+describe('discount codes limited to some items', () => {
+  const setup = (scope: Record<string, unknown>) => { db.seed('discount_codes', [{ code: 'POLAR10', discount_percent: 10, is_active: true, ...scope }]); db.seed('products', [
+    { id: 1, slug: 'a', title: 'A', brand: 'Polar', price_egp: 1000, status: 'available', stock_quantity: null, discount_enabled: true },
+    { id: 6, slug: 'b', title: 'B', brand: 'Garmin', price_egp: 500, status: 'available', stock_quantity: null, discount_enabled: true }]) }
+  it('discounts only the qualifying items', async () => {
+    setup({ scope_brands: ['Polar'] })
+    const q = await quoteCart(client(), [line(1), line(6)], { discountCode: 'POLAR10' })
+    expect(q.totals.discount).toBe(100)
+    expect(q.discountError).toBeNull()
+  })
+  it('says so when nothing in the cart qualifies', async () => {
+    setup({ scope_brands: ['Polar'] })
+    const q = await quoteCart(client(), [line(6)], { discountCode: 'POLAR10' })
+    expect(q.discountError).toMatch(/does not apply/)
+    expect(q.totals.discount).toBe(0)
+  })
+  it('a code without limits still works on everything', async () => {
+    setup({})
+    expect((await quoteCart(client(), [line(1), line(6)], { discountCode: 'POLAR10' })).totals.discount).toBe(150)
+  })
+})

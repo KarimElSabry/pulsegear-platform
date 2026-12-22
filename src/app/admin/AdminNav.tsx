@@ -6,26 +6,19 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import LogoutButton from './LogoutButton'
 
-const NAV_LINKS = [
-  { href: '/admin',                     label: '➕ Add Product'     },
-  { href: '/admin/products',            label: '📦 Manage Products' },
-  { href: '/admin/reservations',        label: '📋 Reservations'    },
-  { href: '/admin/discounts',           label: '🏷️ Discount Codes'  },
-  { href: '/admin/campaigns',           label: '🔥 Campaigns'       },
-  { href: '/admin/analytics',           label: '📊 Analytics'       },
-  { href: '/admin/analytics/sales-performance', label: '💹 Sales Performance' },
-  { href: '/admin/analytics/reports',  label: '📑 Reports'         },
-  { href: '/admin/milestones',          label: '🏆 Milestones'      },
-  { href: '/admin/inventory',           label: '📦 Stock'           },
-  { href: '/admin/health',              label: '🩺 Health'          },
-  { href: '/admin/analytics/traffic',   label: '🌐 Traffic'         },
-  { href: '/admin/audience',         label: '👥 Audience'        },
-  { href: '/admin/requests',         label: '📝 Requests'        },
-  { href: '/admin/orders', label: '🚚 Orders' },
-  { href: '/admin/pricing', label: '💶 Pricing' },
-  { href: '/admin/tax', label: '🧾 Tax' },
-  { href: '/admin/follow-ups', label: '📣 Follow-ups' },
-  { href: '/admin/listings', label: '🤝 Listings' },
+// Grouped by the job you are doing. (Online orders, deals and checkouts all live inside Orders.)
+const NAV_GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
+  { title: 'Shop', links: [
+    { href: '/admin', label: '➕ Add Product' }, { href: '/admin/products', label: '📦 Manage Products' }, { href: '/admin/inventory', label: '📦 Stock' },
+    { href: '/admin/pricing', label: '💶 Pricing' }, { href: '/admin/discounts', label: '🏷️ Discount Codes' }, { href: '/admin/campaigns', label: '🔥 Campaigns' } ] },
+  { title: 'Customers', links: [
+    { href: '/admin/orders', label: '🚚 Orders' }, { href: '/admin/reservations', label: '📋 Reservations' }, { href: '/admin/requests', label: '📝 Requests' },
+    { href: '/admin/listings', label: '🤝 Seller Listings' }, { href: '/admin/follow-ups', label: '📣 Follow-ups' }, { href: '/admin/audience', label: '👥 Audience' } ] },
+  { title: 'Money', links: [
+    { href: '/admin/analytics', label: '📊 Analytics' }, { href: '/admin/analytics/sales-performance', label: '💹 Sales Performance' }, { href: '/admin/analytics/reports', label: '📑 Reports' },
+    { href: '/admin/milestones', label: '🏆 Milestones' }, { href: '/admin/tax', label: '🧾 Tax' } ] },
+  { title: 'Site', links: [
+    { href: '/admin/analytics/traffic', label: '🌐 Traffic' }, { href: '/admin/health', label: '🩺 Health' } ] },
 ]
 
 export default function AdminNav() {
@@ -38,23 +31,20 @@ export default function AdminNav() {
         {/* Brand */}
         <span className="text-purple-400 font-bold text-lg">🛠️ Admin</span>
 
-        {/* Nav Links */}
-        {NAV_LINKS.map(({ href, label }) => {
-          const isActive = pathname === href
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={`text-sm transition ${
-                isActive
-                  ? 'text-white font-semibold border-b-2 border-purple-500 pb-0.5'
-                  : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              {label}
-            </Link>
-          )
-        })}
+        {/* Nav groups */}
+        {NAV_GROUPS.map((g) => (
+          <div key={g.title} className="flex items-center gap-3 flex-wrap">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-gray-600">{g.title}</span>
+            {g.links.map(({ href, label }) => {
+              const isActive = pathname === href || (href !== '/admin' && pathname.startsWith(href + '/') && !g.links.some((l) => l.href !== href && l.href.length > href.length && pathname.startsWith(l.href)))
+              return (
+                <Link key={href} href={href} className={`text-sm transition ${isActive ? 'text-white font-semibold border-b-2 border-purple-500 pb-0.5' : 'text-gray-400 hover:text-white'}`}>
+                  {label}
+                </Link>
+              )
+            })}
+          </div>
+        ))}
 
         {/* Back to Site */}
         <Link

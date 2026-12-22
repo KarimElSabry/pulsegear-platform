@@ -56,6 +56,14 @@ describe('health checks', () => {
     expect(c.find((x) => x.name === 'Meta ad spend')?.state).toBe('warn')
     expect(JSON.stringify(c)).not.toContain('"x"')
   })
+  it('shows the Instagram agent keys as set or missing, never their value', () => {
+    const none = envChecks({})
+    expect(none.find((x) => x.name === 'Instagram agent feed')?.state).toBe('warn')
+    const set = envChecks({ BOT_FEED_KEY: 'secret-value', BOT_SYNC_WEBHOOK: 'https://hook.make.com/a' })
+    expect(set.find((x) => x.name === 'Instagram agent feed')?.state).toBe('ok')
+    expect(set.find((x) => x.name === 'Instagram agent price ping')?.state).toBe('ok')
+    expect(JSON.stringify(set)).not.toContain('secret-value')
+  })
   it('explains a Brevo 401', async () => {
     const r = await checkBrevo('xsmtpsib-abc', (async () => ({ ok: false, status: 401 })) as never)
     expect(r.state).toBe('bad')

@@ -10,13 +10,45 @@ interface DiscountCode {
   discount_percent: number
   is_active: boolean
   created_at: string
+  scope_brands?: string[] | null
+  scope_product_ids?: number[] | null
 }
 
+type Item = { id: number; title: string; brand: string | null }
 interface Props {
   initialCodes: DiscountCode[]
+  brands: string[]
+  products: Item[]
 }
 
-export default function DiscountsClient({ initialCodes }: Props) {
+/** Pick the brands and products a code works on. Nothing ticked = every item. */
+function ScopePicker({ brands, products, selBrands, selIds, onChange }: { brands: string[]; products: Item[]; selBrands: string[]; selIds: number[]; onChange: (b: string[], i: number[]) => void }) {
+  const [q, setQ] = useState('')
+  const shown = products.filter((p) => `${p.title} ${p.brand ?? ''} ${p.id}`.toLowerCase().includes(q.toLowerCase())).slice(0, 60)
+  const tog = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
+  return (
+    <div className="space-y-3 rounded-xl border border-zinc-700 bg-zinc-950/50 p-4 text-sm">
+      <p className="text-zinc-300"><b>Works on:</b> {selBrands.length + selIds.length === 0 ? 'every item' : `only the ticked products`} <span className="text-zinc-500">(tick nothing = every item)</span></p>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search and tick the products this code works on…" className="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-white" />
+      <div className="max-h-40 space-y-1 overflow-y-auto">
+        {shown.map((p) => (
+          <label key={p.id} className="flex items-center gap-2 text-zinc-300"><input type="checkbox" checked={selIds.includes(p.id)} onChange={() => onChange(selBrands, tog(selIds, p.id))} /> {p.title} <span className="text-zinc-600">#{p.id}</span></label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function DiscountsClient({ initialCodes, brands, products }: Props) {
+  const [newIds, setNewIds] = useState<number[]>([])
+  const [editing, setEditing] = useState<number | null>(null)
+  const [editIds, setEditIds] = useState<number[]>([])
+  const saveScope = async (id: number) => {
+    const res = await fetch('/api/discount-codes', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, setScope: true, productIds: editIds }) })
+    const data = await res.json()
+    if (res.ok) { setCodes((prev) => prev.map((c) => (c.id === id ? data : c))); setEditing(null) } else setError(data.error || 'Could not save')
+  }
+
   const [codes, setCodes] = useState<DiscountCode[]>(initialCodes)
   const [newCode, setNewCode] = useState('')
   const [newPercent, setNewPercent] = useState('')
@@ -40,6 +72,7 @@ export default function DiscountsClient({ initialCodes }: Props) {
         body: JSON.stringify({
           code: newCode,
           discount_percent: parseInt(newPercent),
+          productIds: newIds,
         }),
       })
 
@@ -53,6 +86,7 @@ export default function DiscountsClient({ initialCodes }: Props) {
       setCodes((prev) => [data, ...prev])
       setNewCode('')
       setNewPercent('')
+      setNewIds([])
       setSuccess(`✅ Code "${data.code}" added successfully!`)
       setTimeout(() => setSuccess(''), 3000)
     } catch {
@@ -171,6 +205,7 @@ export default function DiscountsClient({ initialCodes }: Props) {
             {adding ? 'Adding...' : '➕ Add Code'}
           </button>
         </form>
+        <div className="mt-4"><ScopePicker brands={brands} products={products} selBrands={[]} selIds={newIds} onChange={(_b, i) => setNewIds(i)} /></div>
 
         {/* Feedback */}
         {error && (
@@ -227,6 +262,11 @@ export default function DiscountsClient({ initialCodes }: Props) {
                     <span className="text-purple-400 font-bold text-sm">
                       {code.discount_percent}% OFF
                     </span>
+                    <p className="mt-1 text-xs text-zinc-500">{code.scope_product_ids?.length ? `Only ${code.scope_product_ids.length} product(s)` : 'All items'}</p>
+                    {editing === code.id && (
+                      <div className="mt-2 w-80"><ScopePicker brands={brands} products={products} selBrands={[]} selIds={editIds} onChange={(_b, i) => setEditIds(i)} />
+                        <button onClick={() => saveScope(code.id)} className="mt-2 rounded-lg bg-purple-600 px-3 py-1 text-xs font-bold text-white">Save items</button></div>
+                    )}
                   </td>
 
                   {/* Status Badge */}
@@ -271,6 +311,9 @@ export default function DiscountsClient({ initialCodes }: Props) {
                           ? '⛔ Disable'
                           : '✅ Enable'}
                       </button>
+
+                      <button onClick={() => { setEditing(editing === code.id ? null : code.id); setEditIds(code.scope_product_ids ?? []) }}
+                        className="rounded-lg border border-purple-500/30 bg-purple-500/20 px-3 py-1 text-xs font-bold text-purple-300">🎯 Items</button>
 
                       {/* ── Delete Button ── */}
                       <button

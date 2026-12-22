@@ -12,6 +12,8 @@ const ADMIN_COOKIE = 'admin_token'
 type PublicRule = { pattern: RegExp; methods?: string[] }
 
 const PUBLIC_API: PublicRule[] = [
+  { pattern: /^\/api\/bot-feed$/, methods: ['GET'] }, // checks its own secret (BOT_FEED_KEY)
+  { pattern: /^\/api\/bot-track$/, methods: ['POST'] }, // same secret + the customer's order ID and phone digits
   { pattern: /^\/api\/products$/, methods: ['GET'] },
   { pattern: /^\/api\/email-image\/\d+$/, methods: ['GET'] }, // photo link used inside emails, looked up by product id
   { pattern: /^\/api\/products\/likes$/, methods: ['GET', 'POST'] },
@@ -31,7 +33,7 @@ const PUBLIC_API: PublicRule[] = [
   { pattern: /^\/api\/reservations\/release-expired$/ }, // checks CRON_SECRET itself
   { pattern: /^\/api\/cron\/meta-spend$/ }, // checks CRON_SECRET or the admin cookie itself
   { pattern: /^\/api\/cron\/reprice$/ }, // checks CRON_SECRET or the admin cookie itself
-  { pattern: /^\/api\/cron\/listing-maintenance$/ }, // checks CRON_SECRET or the admin cookie itself
+  { pattern: /^\/api\/cron\/(listing-maintenance|tax-reminder)$/ }, // checks CRON_SECRET or the admin cookie itself
   { pattern: /^\/api\/admin-(login|logout)$/ },
   { pattern: /^\/api\/account\/profile$/ }, // checks the Supabase session itself
   { pattern: /^\/api\/sell\/(upload-url|photos)$/, methods: ['POST'] }, // seller photos: check the Supabase session and own the listing

@@ -2,6 +2,7 @@
 
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import { Reservation } from '@/types/reservation'
+import { codeAppliesTo, scopeOf } from '@/lib/discount-scope'
 
 const RESERVATION_HOURS = 24
 
@@ -53,13 +54,15 @@ export const ReservationService = {
     let discountPercent = 0
 
     if (normalizedCode) {
-      const { data: codeData, error: codeError } = await supabase
-        .from('discount_codes')
-        .select('id, code, discount_percent, is_active, usage_count')
-        .eq('code', normalizedCode)
-        .single()
+      let res = await supabase.from('discount_codes').select('id, code, discount_percent, is_active, usage_count, scope_brands, scope_product_ids').eq('code', normalizedCode).single()
+      if (res.error?.code !== 'PGRST116' && res.error) res = await supabase.from('discount_codes').select('id, code, discount_percent, is_active, usage_count').eq('code', normalizedCode).single() as typeof res // scope columns not migrated yet
+      const { data: codeData, error: codeError } = res
 
       if (codeError || !codeData || !codeData.is_active) {
+        throw new Error('INVALID_DISCOUNT_CODE')
+      }
+      const { data: scoped } = await supabase.from('products').select('id, brand').eq('id', input.productId).maybeSingle()
+      if (!codeAppliesTo(scopeOf(codeData), { id: Number(input.productId), brand: (scoped as { brand?: string | null } | null)?.brand })) {
         throw new Error('INVALID_DISCOUNT_CODE')
       }
 

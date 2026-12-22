@@ -280,11 +280,15 @@ export default function ListingWizard({ listingId, initial, photos: initialPhoto
                   <p className="mt-1 text-sm text-zinc-400">{g.hint}</p>
                   <div className="mt-3 flex flex-wrap gap-3">
                     {mine.map((p) => (
-                      <div key={p.id} className={`relative h-24 w-24 overflow-hidden rounded-lg bg-zinc-800 ${p.removing ? 'opacity-40' : ''}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {p.url ? <img src={p.url} alt={g.title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-zinc-500">photo</div>}
-                        {p.pending && <span className="absolute left-1 top-1 rounded bg-amber-500 px-1 text-[9px] font-bold text-black">new</span>}
-                        {!p.removing && <button type="button" onClick={() => removePhoto(p)} disabled={busy === `rm-${p.id}`} aria-label="Remove photo" className="absolute right-1 top-1 rounded-full bg-black/70 px-2 text-sm text-white">×</button>}
+                      <div key={p.id} className={`w-24 ${p.removing ? 'opacity-40' : ''}`}>
+                        <div className="relative h-24 w-24 overflow-hidden rounded-lg bg-zinc-800">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {p.url ? <img src={p.url} alt={g.title} className="h-full w-full object-cover pointer-events-none select-none" draggable={false} /> : <div className="grid h-full place-items-center text-xs text-zinc-500">photo</div>}
+                          {p.pending && <span className="absolute left-1 top-1 rounded bg-amber-500 px-1 text-[9px] font-bold text-black">new</span>}
+                        </div>
+                        {/* a separate, labelled button under the photo (a corner "x" on the photo was hit by accident when swiping on a phone) */}
+                        {!p.removing && <button type="button" onClick={() => { if (window.confirm('Remove this photo?')) void removePhoto(p) }} disabled={busy === `rm-${p.id}`} className="mt-1 w-full rounded-md border border-zinc-700 py-1 text-[11px] text-zinc-400 hover:text-white">Remove</button>}
+                        {p.removing && <p className="mt-1 text-center text-[10px] text-amber-300">Removal waits for approval</p>}
                       </div>
                     ))}
                     <label className={`grid h-24 w-24 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-center text-xs font-semibold ${busy === `photo-${g.kind}` ? 'border-zinc-600 text-zinc-500' : 'border-zinc-600 text-zinc-300 hover:border-red-500'}`}>

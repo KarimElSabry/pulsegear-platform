@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { codeAppliesTo, scopeOf } from '@/lib/discount-scope'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     const { data: product, error: productError } = await supabase
       .from('products')
-      .select('id, discount_enabled, status')
+      .select('id, discount_enabled, status, brand')
       .eq('id', normalizedProductId)
       .single()
 
@@ -47,11 +48,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const { data, error } = await supabase
-      .from('discount_codes')
-      .select('id, code, discount_percent, is_active')
-      .eq('code', normalizedCode)
-      .maybeSingle()
+    // the scope columns exist only after the 20261222 migration
+    let res = await supabase.from('discount_codes').select('id, code, discount_percent, is_active, scope_brands, scope_product_ids').eq('code', normalizedCode).maybeSingle()
+    if (res.error) res = await supabase.from('discount_codes').select('id, code, discount_percent, is_active').eq('code', normalizedCode).maybeSingle() as typeof res
+    const { data, error } = res
 
     if (error) {
       return NextResponse.json({ error: 'Database error' }, { status: 500 })
@@ -66,6 +66,10 @@ export async function POST(req: NextRequest) {
         { error: 'This code is no longer active' },
         { status: 403 }
       )
+    }
+
+    if (!codeAppliesTo(scopeOf(data), { id: product.id, brand: product.brand })) {
+      return NextResponse.json({ error: 'This code does not apply to this product' }, { status: 403 })
     }
 
     return NextResponse.json({

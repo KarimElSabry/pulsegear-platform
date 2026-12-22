@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache'
 import { isAdminToken, isCronAuthorized, ADMIN_COOKIE } from '@/lib/admin-auth'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import { sendTelegramMessage } from '@/lib/telegram'
+import { pingBotSync } from '@/lib/bot-sync'
 import { runDaily } from '@/lib/pricing-service'
 
 export const dynamic = 'force-dynamic'
@@ -20,6 +21,7 @@ async function run(req: NextRequest) {
   if (summary.changed) {
     for (const path of ['/', '/products', '/deals', '/admin/pricing']) revalidatePath(path)
     revalidatePath('/products/[slug]', 'page')
+    await pingBotSync('reprice') // optional: lets the Instagram agent's Make scenario refresh a stored copy
   }
   return NextResponse.json(summary, { status: summary.ok ? 200 : 502 })
 }

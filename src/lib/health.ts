@@ -19,6 +19,8 @@ export function envChecks(env: Record<string, string | undefined> = process.env)
     need('Telegram alerts', ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'], 'You will not be told about new reservations, requests or failed jobs.'),
     need('Newsletter (Brevo)', ['BREVO_API_KEY', 'BREVO_NEWSLETTER_LIST_ID', 'BREVO_SENDER_EMAIL'], 'Newsletter and subscriber counts will not work.'),
     need('Meta ad spend', ['META_AD_ACCOUNT_ID', 'META_ACCESS_TOKEN'], 'Ad spend must then be typed in by hand.', true),
+    need('Instagram agent feed', ['BOT_FEED_KEY'], 'The Instagram sales agent cannot read prices (the feed stays closed).', true),
+    need('Instagram agent price ping', ['BOT_SYNC_WEBHOOK'], 'Optional: only needed if Make keeps a stored copy of the prices.', true),
     need('Site address', ['NEXT_PUBLIC_SITE_URL'], 'Links in emails and share previews fall back to localhost.', true),
   ]
 }

@@ -17,6 +17,10 @@
       "schedule": "47 5 * * 1"
     },
     {
+      "path": "/api/cron/tax-reminder",
+      "schedule": "17 7 3 * *"
+    },
+    {
       "path": "/api/cron/listing-maintenance",
       "schedule": "27 6 * * 1"
     }

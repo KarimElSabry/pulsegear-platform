@@ -25,5 +25,8 @@ export default async function DiscountsPage() {
     )
   }
 
-  return <DiscountsClient initialCodes={codes ?? []} />
+  const { data: prods } = await supabase.from('products').select('id, title, brand, status').neq('status', 'sold').order('brand').order('title').limit(600)
+  const products = (prods ?? []) as { id: number; title: string; brand: string | null; status: string }[]
+  const brands = [...new Set(products.map((p) => (p.brand ?? '').trim()).filter(Boolean))].sort()
+  return <DiscountsClient initialCodes={codes ?? []} brands={brands} products={products.map((p) => ({ id: p.id, title: p.title, brand: p.brand }))} />
 }

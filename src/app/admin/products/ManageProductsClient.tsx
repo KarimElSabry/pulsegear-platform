@@ -2,7 +2,7 @@
 
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { Fragment, useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Product, ProductCondition, ProductStatus, ProductImage } from '@/types/product'
 import type { VariantLite } from '@/lib/stock'
@@ -691,9 +691,12 @@ export default function ManageProductsClient({ products: initialProducts }: Prop
   const [syncError, setSyncError]   = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
   const [query, setQuery] = useState('')
+  const [byBrand, setByBrand] = useState(true)
+  const brandOf = (p: Product) => (p.brand ?? '').trim() || 'No brand'
 
   const counts = statusCounts(products)
   const sortedProducts = filterProducts([...products], statusFilter, query).sort((a, b) => {
+    if (byBrand) { const d = brandOf(a).localeCompare(brandOf(b)); if (d !== 0) return d }
     const statusDiff =
       (STATUS_ORDER[a.status ?? 'available'] ?? 99) -
       (STATUS_ORDER[b.status ?? 'available'] ?? 99)
@@ -814,6 +817,10 @@ export default function ManageProductsClient({ products: initialProducts }: Prop
             {label} <span className="opacity-70">({counts[key]})</span>
           </button>
         ))}
+        <button type="button" onClick={() => setByBrand((v) => !v)}
+          className={`px-4 py-2 rounded-xl text-sm font-bold border ${byBrand ? 'bg-purple-600 border-purple-500 text-white' : 'bg-zinc-800 border-zinc-700 text-zinc-300'}`}>
+          🏷️ Group by brand
+        </button>
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or ID…"
           className="ml-auto bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500 placeholder-zinc-600 w-56" />
       </div>
@@ -842,7 +849,15 @@ export default function ManageProductsClient({ products: initialProducts }: Prop
             </thead>
             <tbody>
               {sortedProducts.map((product, i) => (
-                <tr key={product.id}
+                <Fragment key={product.id}>
+                {byBrand && (i === 0 || brandOf(sortedProducts[i - 1]) !== brandOf(product)) && (
+                  <tr className="bg-purple-950/40">
+                    <td colSpan={10} className="px-4 py-2 text-sm font-black uppercase tracking-wide text-purple-200">
+                      {brandOf(product)} <span className="font-normal text-purple-300/70">· {sortedProducts.filter((x) => brandOf(x) === brandOf(product)).length} products, {sortedProducts.filter((x) => brandOf(x) === brandOf(product) && x.status === 'available').length} available</span>
+                    </td>
+                  </tr>
+                )}
+                <tr
                   className={`border-b border-zinc-800 transition-colors hover:bg-zinc-800/60 ${
                     i % 2 === 0 ? 'bg-zinc-900' : 'bg-zinc-900/60'
                   }`}>
@@ -975,6 +990,7 @@ export default function ManageProductsClient({ products: initialProducts }: Prop
                   </td>
 
                 </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>

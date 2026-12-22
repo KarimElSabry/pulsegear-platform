@@ -21,6 +21,7 @@ import { logOrderEvent } from '@/lib/order-events'
 import { escapeTelegramHtml } from '@/lib/telegram'
 import { phoneLast4Matches, toCustomerOrder, toPublicOrder, type DealLite, type PublicOrder } from '@/lib/orders'
 import { loadEvents } from '@/lib/order-events'
+import { NO_SCOPE, codeAppliesTo, isScoped, scopeOf, type CodeScope } from '@/lib/discount-scope'
 import { problemText, type LineProblem, type QuoteLine, type QuoteResult } from '@/lib/quote'
 
 export { problemText }
@@ -51,12 +52,15 @@ async function loadImages(db: Db, ids: number[]): Promise<ImageRow[]> {
   return (basic.data ?? []) as ImageRow[]
 }
 
-async function lookupDiscount(db: Db, raw: string | null | undefined): Promise<{ code: string | null; percent: number; error: string | null }> {
+async function lookupDiscount(db: Db, raw: string | null | undefined): Promise<{ code: string | null; percent: number; error: string | null; scope: CodeScope }> {
   const code = raw?.trim().toUpperCase()
-  if (!code) return { code: null, percent: 0, error: null }
-  const { data } = await db.from('discount_codes').select('code, discount_percent, is_active').eq('code', code).maybeSingle()
-  if (!data || !data.is_active) return { code: null, percent: 0, error: 'This discount code is invalid or no longer active' }
-  return { code: data.code as string, percent: clampPercent(data.discount_percent, 0), error: null }
+  if (!code) return { code: null, percent: 0, error: null, scope: NO_SCOPE }
+  // the scope columns exist only after the 20261222 migration: without them every code works on every item, as before
+  let res = await db.from('discount_codes').select('code, discount_percent, is_active, scope_brands, scope_product_ids').eq('code', code).maybeSingle()
+  if (res.error) res = await db.from('discount_codes').select('code, discount_percent, is_active').eq('code', code).maybeSingle()
+  const data = res.data
+  if (!data || !data.is_active) return { code: null, percent: 0, error: 'This discount code is invalid or no longer active', scope: NO_SCOPE }
+  return { code: data.code as string, percent: clampPercent(data.discount_percent, 0), error: null, scope: scopeOf(data) }
 }
 
 /** Prices, names and availability of a cart, from the database. The browser only says what and how many. */
@@ -71,6 +75,11 @@ export async function quoteCart(db: Db, cart: CartLine[], opts: { discountCode?:
   ])
   const now = opts.now ?? new Date()
   const byId = new Map(products.map((p) => [Number(p.id), p]))
+  const brandOf = new Map<number, string | null>()
+  if (isScoped(discount.scope) && discount.scope.brands) {
+    const { data: b } = await db.from('products').select('id, brand').in('id', ids)
+    for (const r of (b as { id: number; brand: string | null }[] | null) ?? []) brandOf.set(Number(r.id), r.brand)
+  }
   // A watch listed by a client is sold through an introduction (commission and safety checks), never through the cart.
   // If the marketplace tables do not exist yet the query fails and nothing is blocked.
   const { data: marketplace } = ids.length ? await db.from('seller_listings').select('product_id').in('product_id', ids) : { data: [] }
@@ -114,7 +123,7 @@ export async function quoteCart(db: Db, cart: CartLine[], opts: { discountCode?:
       salePercent: sale?.percent ?? null,
       maxQuantity: a.maxQuantity,
       // discount codes still work on a sale price, unless the campaign switches them off
-      discountEnabled: p.discount_enabled !== false && (sale ? sale.allowCodes : true),
+      discountEnabled: p.discount_enabled !== false && (sale ? sale.allowCodes : true) && codeAppliesTo(discount.scope, { id: Number(p.id), brand: brandOf.get(Number(p.id)) }),
       oneOff: a.oneOff,
       onDemand: a.onDemand,
       unitsLeft: a.unitsLeft,
@@ -124,12 +133,14 @@ export async function quoteCart(db: Db, cart: CartLine[], opts: { discountCode?:
 
   const priced = lines.filter((l) => l.problem === 'ok')
   const totals = computeTotals(priced.map((l) => ({ unitPriceEgp: l.unitPriceEgp, quantity: l.quantity, discountEnabled: l.discountEnabled })), discount.percent)
+  // a code limited to some items, with none of them in the cart: tell the customer instead of silently giving nothing
+  const noneQualify = !!discount.code && isScoped(discount.scope) && priced.length > 0 && !priced.some((l) => codeAppliesTo(discount.scope, { id: l.productId, brand: brandOf.get(l.productId) }))
   return {
     lines,
     buyable: lines.length > 0 && lines.every((l) => l.problem === 'ok'),
-    discountCode: discount.code,
-    discountPercent: discount.percent,
-    discountError: discount.error,
+    discountCode: noneQualify ? null : discount.code,
+    discountPercent: noneQualify ? 0 : discount.percent,
+    discountError: noneQualify ? 'This code does not apply to the items in your cart' : discount.error,
     totals,
   }
 }
