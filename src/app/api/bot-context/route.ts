@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 // The key is accepted as "Authorization: Bearer <key>" or, for GET only, as ?key=<key> (easier to set in Make and to test in a browser).
 const authorized = (req: Request, allowQuery = false) => {
   const secret = process.env.BOT_FEED_KEY
-  const given = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || (allowQuery ? new URL(req.url).searchParams.get('key') : null)
+  const given = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || (allowQuery ? new URL(req.url).searchParams.get('key')?.trim() ?? null : null)
   return !!secret && safeEqual(given, secret)
 }
 
