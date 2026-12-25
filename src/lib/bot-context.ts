@@ -21,7 +21,9 @@ export function pickOrderAndDigits(text: string): { order: string; last4: string
 export async function buildBotContext(db: SupabaseClient, text: string, track: (order: string, last4: string) => Promise<TrackResult>) {
   const message = text.slice(0, 600)
   const feed = await buildBotFeed(db)
-  const catalog = feed.items.map((i) => `#${i.id} ${i.brand} ${i.title} | ${i.condition || 'n/a'} | ${i.salePriceEgp !== null ? `SALE ${i.salePriceEgp} EGP (was ${i.priceEgp})` : `${i.priceEgp} EGP`}${i.clientListing ? ' | client listing' : ''}`).join('\n')
+  const clean = (t: string) => t.replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim()
+  const name = (i: { brand: string; title: string }) => { const t = clean(i.title); const b = clean(i.brand ?? ''); return b && !t.toLowerCase().startsWith(b.toLowerCase()) ? `${b} ${t}` : t }
+  const catalog = feed.items.map((i) => `#${i.id} ${name(i)} | ${i.condition || 'n/a'} | ${i.salePriceEgp !== null ? `SALE ${i.salePriceEgp} EGP (was ${i.priceEgp})` : `${i.priceEgp} EGP`}${i.clientListing ? ' | client listing' : ''}`).join('\n')
   const search = await botSearch(db, message)
   const ids = pickOrderAndDigits(message)
   let tracking: unknown = null

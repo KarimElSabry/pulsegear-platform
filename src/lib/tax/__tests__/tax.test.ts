@@ -76,6 +76,7 @@ describe('classify', () => {
     expect(suggest(tx('Transfer from ALI HASSAN', 400)).treatment).toBe('business')
     expect(suggest(tx('Amazon', -30, 'Card Payment')).treatment).toBe('business')
     expect(suggest(tx('REWE.de', -30, 'Card Payment')).treatment).toBe('personal')
+    for (const m of ['ManyChat', 'MAKE.COM', 'Anthropic', 'Vercel Inc', 'Supabase']) expect(suggest(tx(m, -15, 'Card Payment')).treatment).toBe('business')
   })
   it('applies a saved merchant rule at import but leaves unknown ones unreviewed', () => {
     const rules = new Map<string, 'business' | 'personal' | 'internal'>([['out:amazon', 'business']])

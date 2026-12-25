@@ -13,8 +13,8 @@ type PublicRule = { pattern: RegExp; methods?: string[] }
 
 const PUBLIC_API: PublicRule[] = [
   { pattern: /^\/api\/bot-feed$/, methods: ['GET'] }, // checks its own secret (BOT_FEED_KEY)
-  { pattern: /^\/api\/bot-context$/, methods: ['GET', 'POST'] }, // same secret; one call with prices, matches and order status
   { pattern: /^\/api\/bot-search$/, methods: ['GET'] }, // checks its own secret (BOT_FEED_KEY)
+  { pattern: /^\/api\/bot-context$/, methods: ['GET', 'POST'] }, // same secret; one call with prices, matches and order status
   { pattern: /^\/api\/bot-track$/, methods: ['POST'] }, // same secret + the customer's order ID and phone digits
   { pattern: /^\/api\/products$/, methods: ['GET'] },
   { pattern: /^\/api\/email-image\/\d+$/, methods: ['GET'] }, // photo link used inside emails, looked up by product id

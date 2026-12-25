@@ -14,6 +14,9 @@ const INTERNAL_PATTERNS = [
 // Shops where goods for resale are typically bought. Only a suggestion, you confirm once per shop.
 const BUSINESS_SHOPS = ['amazon', 'ebay', 'vinted', 'kleinanzeigen', 'garmin', 'nike', 'galaxus', 'coolblue', 'klarna', 'wavytalk', 'adidas', 'asics', 'decathlon', 'sportscheck', 'zalando', 'aliexpress', 'alibaba']
 
+// Business software and services (the Instagram agent, the website, email). Card payments to these are business expenses.
+const BUSINESS_TOOLS = ['manychat', 'make.com', 'anthropic', 'claude.ai', 'vercel', 'supabase', 'brevo']
+
 export function isInternal(tx: BankTx, ownerName: string): boolean {
   const d = tx.description.toLowerCase()
   if (INTERNAL_PATTERNS.some((p) => p.test(d))) return true
@@ -31,6 +34,7 @@ export function suggest(tx: BankTx): Suggestion {
     return { treatment: 'personal', why: 'Small refund or reward.' }
   }
   if (BUSINESS_SHOPS.some((s) => key.includes(s))) return { treatment: 'business', why: 'Online shop where you usually buy stock.' }
+  if (BUSINESS_TOOLS.some((s) => key.includes(s))) return { treatment: 'business', why: 'Business software or service (Instagram agent, website, email).' }
   return { treatment: 'personal', why: 'Looks like a private expense.' }
 }
 

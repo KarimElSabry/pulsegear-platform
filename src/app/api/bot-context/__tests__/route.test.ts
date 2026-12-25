@@ -41,6 +41,7 @@ describe('POST /api/bot-context', () => {
   })
   it('GET also accepts ?key= (POST does not)', async () => {
     expect((await GET(new Request('http://x/api/bot-context?text=hi&key=k-1'))).status).toBe(200)
+    expect((await GET(new Request('http://x/api/bot-context?text=hi&key=k-1%20%0A'))).status).toBe(200)
     expect((await GET(new Request('http://x/api/bot-context?text=hi&key=bad'))).status).toBe(401)
     expect((await POST(new Request('http://x/api/bot-context?key=k-1', { method: 'POST', body: '{}' }))).status).toBe(401)
   })
