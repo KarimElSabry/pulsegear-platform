@@ -8,7 +8,7 @@ import { payoutAt, payoutRange } from '@/lib/seller-listings'
 export type Mail = { subject: string; html: string }
 const egp = (n: number) => `${Math.round(n).toLocaleString('en-US')} EGP`
 
-function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }): string {
+export function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }): string {
   const url = cta ? mailUrl(cta.url) : null
   return [
     '<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111">',

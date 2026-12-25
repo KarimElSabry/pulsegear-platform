@@ -9,6 +9,7 @@ import { updateDealStatus } from '../deals/actions'
 import { type DealStatus } from '@/types/deals'
 import { ADMIN_STATUS_OPTIONS, adminStatusValue } from '@/lib/orders'
 import { logOrderEvent } from '@/lib/order-events'
+import { notifyOrderCustomers } from '@/lib/order-emails'
 
 export interface OrderActionResult { ok: boolean; message: string }
 
@@ -96,7 +97,9 @@ export async function setOrderStatus(_prev: OrderActionResult | null, formData: 
   revalidatePath('/admin/orders')
   revalidatePath('/account/orders')
   revalidatePath('/track-order')
-  return { ok: true, message: 'Posted. The customer sees it now.' }
+  // the customer is emailed only when "Email the customer" was ticked on the form (no field = no email)
+  const emailNote = formData.get('notify_email') === 'on' ? ` ${await notifyOrderCustomers(db, dealIds, { title: label, comment })}` : ''
+  return { ok: true, message: `Posted. The customer sees it now.${emailNote}` }
 }
 
 /**

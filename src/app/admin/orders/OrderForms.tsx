@@ -17,6 +17,15 @@ function useSynced(prop: string, res: OrderActionResult | null) {
   return [next.value, (value: string) => setState({ ...next, value })] as const
 }
 
+/** Ticked = the customer also gets an email with this update. */
+function NotifyBox() {
+  return (
+    <label className="flex items-center gap-2 text-xs text-zinc-300">
+      <input type="checkbox" name="notify_email" defaultChecked className="accent-green-600" /> Email the customer about this update
+    </label>
+  )
+}
+
 function Msg({ r }: { r: OrderActionResult | null }) {
   if (!r) return null
   return <span className={`text-xs ${r.ok ? 'text-green-400' : 'text-red-400'}`}>{r.message}</span>
@@ -67,6 +76,7 @@ export function StatusForm({ dealIds, status, allowCancel = true }: { dealIds: s
         {ADMIN_STATUS_OPTIONS.filter((s) => allowCancel || s.value !== 'cancelled').map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
       </select>
       <input name="comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder="Comment the customer will see (optional)" className="bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-sm text-white w-72" />
+      <NotifyBox />
       <button disabled={pending} className="bg-green-700 hover:bg-green-600 disabled:opacity-50 text-white text-sm font-semibold px-3 py-1.5 rounded-lg">{pending ? 'Posting…' : 'Post update'}</button>
       <Msg r={res} />
     </form>
@@ -118,6 +128,7 @@ export function OrderControls({ dealIds, status, expected, current, accounts, su
       </div>
       <input name="comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} placeholder="Comment the customer will see (optional)" className={`${field} w-full max-w-xl`} />
       <div className="flex flex-wrap items-center gap-3">
+        <NotifyBox />
         <button disabled={pending || !dirty} className="bg-green-700 hover:bg-green-600 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-lg">{pending ? 'Saving…' : 'Save all changes'}</button>
         {dirty && !pending && <span className="text-xs text-amber-300">Unsaved changes</span>}
         <Msg r={res} />

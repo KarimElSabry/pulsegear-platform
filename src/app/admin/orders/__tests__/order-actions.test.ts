@@ -24,12 +24,30 @@ vi.mock('@/lib/admin-auth', () => ({ assertAdmin: async () => {} }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('../../deals/actions', () => ({ updateDealStatus: async (...a: unknown[]) => { statusCalls.push(a) } }))
 
+const notify = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => 'Customer emailed.'))
+vi.mock('@/lib/order-emails', () => ({ notifyOrderCustomers: notify }))
 import { deleteOrderEvent, setOrderStatus } from '../actions'
 
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
 const DEAL = '11111111-1111-4111-8111-111111111111'
 
 beforeEach(() => { state.dealStatus = 'shipping'; state.events = []; state.deleted = []; statusCalls.length = 0 })
+
+describe('setOrderStatus email', () => {
+  it('emails the customer only when "Email the customer" is ticked, and only after a real change', async () => {
+    notify.mockClear()
+    await setOrderStatus(null, form({ deal_id: DEAL, status: 'egypt_handling', comment: 'Customs' }))
+    expect(notify).not.toHaveBeenCalled()
+    const r = await setOrderStatus(null, form({ deal_id: DEAL, status: 'egypt_handling', comment: 'Customs', notify_email: 'on' }))
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify.mock.calls[0][2]).toMatchObject({ comment: 'Customs' })
+    expect(r.message).toMatch(/Customer emailed/)
+    notify.mockClear()
+    state.dealStatus = 'shipping'
+    await setOrderStatus(null, form({ deal_id: DEAL, status: 'shipping', notify_email: 'on' }))
+    expect(notify).not.toHaveBeenCalled()
+  })
+})
 
 describe('setOrderStatus', () => {
   it('changes the status through the shared logic and passes the comment along', async () => {
