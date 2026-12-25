@@ -1,5 +1,5 @@
 // src/lib/transcribe.ts
-// Turns an Instagram voice note into text for the sales agent (speech-to-text). Uses Groq (GROQ_API_KEY, whisper-large-v3-turbo) when that key is set, otherwise OpenAI (OPENAI_API_KEY, whisper-1). Never throws: the agent must still answer when it fails.
+// Turns an Instagram voice note into text for the sales agent (speech-to-text). Uses Groq (GROQ_API_KEY, whisper-large-v3) when that key is set, otherwise OpenAI (OPENAI_API_KEY, whisper-1). Never throws: the agent must still answer when it fails.
 // Safety: only https links on known Meta / ManyChat / Amazon hosts are downloaded (plus AUDIO_HOSTS from the environment), at most 8 MB, 6 seconds.
 
 export type Transcript = { ok: true; text: string } | { ok: false; reason: string }
@@ -55,8 +55,11 @@ export async function transcribeAudio(rawUrl: string, deps: Deps = {}): Promise<
     // Instagram sends audio as .mp4 (type video/mp4). Groq and OpenAI accept mp4 audio when it is named .mp4 and typed audio/mp4.
     const isMp4 = file.type.includes('mp4') || file.type === 'application/octet-stream'
     form.set('file', new Blob([file.bytes], { type: isMp4 ? 'audio/mp4' : file.type }), isMp4 ? 'voice.mp4' : `voice.${file.type.includes('ogg') ? 'ogg' : file.type.includes('wav') ? 'wav' : file.type.includes('webm') ? 'webm' : 'mp3'}`)
-    form.set('model', deps.model ?? process.env.TRANSCRIBE_MODEL ?? (useGroq ? 'whisper-large-v3-turbo' : 'whisper-1'))
-    form.set('prompt', 'Pulse Gear, Garmin, Polar, Coros, Wahoo, ساعة جري, حزام نبض, سعر, متاح')
+    form.set('model', deps.model ?? process.env.TRANSCRIBE_MODEL ?? (useGroq ? 'whisper-large-v3' : 'whisper-1'))
+    // TRANSCRIBE_LANGUAGE=ar tells the model to expect Arabic (much better for Egyptian speech); leave it empty to auto-detect.
+    const language = (process.env.TRANSCRIBE_LANGUAGE ?? '').trim()
+    if (/^[a-z]{2}$/.test(language)) form.set('language', language)
+    form.set('prompt', 'عايز ساعة جري، حزام نبض، ميزانيتي، كام سعرها، متاح، توصيل. Pulse Gear, Garmin, Polar, Coros, Wahoo, WHOOP, Forerunner, Fenix')
     const res = await f(useGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(15000) })
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').replace(/(gsk_|sk-)[A-Za-z0-9_-]+/g, '***').slice(0, 160)

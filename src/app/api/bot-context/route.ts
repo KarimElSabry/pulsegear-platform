@@ -48,7 +48,9 @@ async function answer(text: string, audio = '', transcribe: (url: string) => Pro
     const customerText = heard?.ok ? heard.text : isMediaLink(text) ? '' : text
     const voice = heard ? (heard.ok ? { used: true, ok: true } : { used: true, ok: false, problem: heard.reason }) : { used: false, ok: true }
     const ctx = await buildBotContext(createAdminSupabaseClient(), customerText, track)
-    return NextResponse.json({ ...ctx, customerText, voice }, { headers: { 'Cache-Control': 'no-store' } })
+    // The agent is told this came from a voice note, so it can allow for transcription mistakes (the search above uses the plain words).
+    const shownText = heard?.ok ? `[voice note, may contain mistakes] ${customerText}` : customerText
+    return NextResponse.json({ ...ctx, customerText: shownText, voice }, { headers: { 'Cache-Control': 'no-store' } })
   } catch {
     return NextResponse.json({ error: 'Context unavailable' }, { status: 502 })
   }
