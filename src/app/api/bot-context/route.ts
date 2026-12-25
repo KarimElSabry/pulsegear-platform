@@ -32,6 +32,9 @@ export async function POST(req: Request) {
   return answer(String(body.text ?? ''), String(body.audio ?? ''))
 }
 
+// ManyChat puts the link of a voice note or photo in the normal `text` field when the customer sends media.
+const isMediaLink = (t: string) => /^https:\/\/lookaside\.fbsbx\.com\/ig_messaging_cdn\/\S+$/.test(t.trim())
+
 /** `audio` is the link of a voice note (optional). Its transcript becomes the customer's message: use `customerText` from the answer. */
 async function answer(text: string, audio = '', transcribe: (url: string) => Promise<Transcript> = transcribeAudio) {
   const track = async (order: string, last4: string) => {
@@ -39,8 +42,10 @@ async function answer(text: string, audio = '', transcribe: (url: string) => Pro
     return trackOrder(null, f)
   }
   try {
-    const heard: Transcript | null = audio.trim() ? await transcribe(audio.trim()) : null
-    const customerText = heard?.ok ? heard.text : text
+    const link = audio.trim() || (isMediaLink(text) ? text.trim() : '')
+    const heard: Transcript | null = link ? await transcribe(link) : null
+    // A media link that could not be turned into words (a photo, a failure) becomes an empty message, so the agent asks the customer to write.
+    const customerText = heard?.ok ? heard.text : isMediaLink(text) ? '' : text
     const voice = heard ? (heard.ok ? { used: true, ok: true } : { used: true, ok: false, problem: heard.reason }) : { used: false, ok: true }
     const ctx = await buildBotContext(createAdminSupabaseClient(), customerText, track)
     return NextResponse.json({ ...ctx, customerText, voice }, { headers: { 'Cache-Control': 'no-store' } })
