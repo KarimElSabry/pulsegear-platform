@@ -25,7 +25,7 @@ describe('transcribeAudio', () => {
     const seen: string[] = []
     const f = (async (u: unknown, init?: RequestInit) => { seen.push(String(u)); return String(u).includes('groq') ? (seen.push(String((init?.body as FormData).get('model'))), Response.json({ text: 'hi' })) : audioRes() }) as typeof fetch
     try { expect((await transcribeAudio('https://x.fbsbx.com/a', { fetchImpl: f })).ok).toBe(true) } finally { delete process.env.GROQ_API_KEY }
-    expect(seen).toContain('https://api.groq.com/openai/v1/audio/transcriptions'); expect(seen).toContain('whisper-large-v3-turbo')
+    expect(seen).toContain('https://api.groq.com/openai/v1/audio/transcriptions'); expect(seen).toContain('whisper-large-v3')
   })
   it('fails politely without a key, on a bad host, a non-audio file, or a service error', async () => {
     const no = vi.fn() as unknown as typeof fetch
