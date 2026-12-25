@@ -52,11 +52,16 @@ export async function transcribeAudio(rawUrl: string, deps: Deps = {}): Promise<
     const file = await download(url, f)
     if (typeof file === 'string') return { ok: false, reason: file }
     const form = new FormData()
-    form.set('file', new Blob([file.bytes], { type: file.type }), `voice.${file.type.includes('mp4') ? 'm4a' : 'mp3'}`)
+    // Instagram sends audio as .mp4 (type video/mp4). Groq and OpenAI accept mp4 audio when it is named .mp4 and typed audio/mp4.
+    const isMp4 = file.type.includes('mp4') || file.type === 'application/octet-stream'
+    form.set('file', new Blob([file.bytes], { type: isMp4 ? 'audio/mp4' : file.type }), isMp4 ? 'voice.mp4' : `voice.${file.type.includes('ogg') ? 'ogg' : file.type.includes('wav') ? 'wav' : file.type.includes('webm') ? 'webm' : 'mp3'}`)
     form.set('model', deps.model ?? process.env.TRANSCRIBE_MODEL ?? (useGroq ? 'whisper-large-v3-turbo' : 'whisper-1'))
     form.set('prompt', 'Pulse Gear, Garmin, Polar, Coros, Wahoo, ساعة جري, حزام نبض, سعر, متاح')
     const res = await f(useGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(15000) })
-    if (!res.ok) return { ok: false, reason: `transcription service refused (${res.status})` }
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').replace(/(gsk_|sk-)[A-Za-z0-9_-]+/g, '***').slice(0, 160)
+      return { ok: false, reason: `transcription service refused (${res.status}) ${detail}`.trim() }
+    }
     const data = (await res.json()) as { text?: string }
     const text = (data.text ?? '').trim().slice(0, 1000)
     return text ? { ok: true, text } : { ok: false, reason: 'nothing was heard' }
