@@ -32,6 +32,9 @@ export default function ProductImageGallery({ images: allImages, title }: Props)
   // Photos whose link is dead (e.g. an expired Vinted link): hide them instead of showing a broken picture.
   const [dead, setDead] = useState<Set<string>>(() => new Set())
   const markDead = (url: string) => setDead((prev) => new Set(prev).add(url))
+  // If Vercel's image resizer refuses a photo (for example its allowance is used up: HTTP 402), try the original file once before giving up.
+  const [plain, setPlain] = useState<Set<string>>(() => new Set())
+  const failed = (url: string) => (isOptimizable(url) && !plain.has(url) ? setPlain((prev) => new Set(prev).add(url)) : markDead(url))
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,8 +50,8 @@ export default function ProductImageGallery({ images: allImages, title }: Props)
             fill
             className="object-cover transition-all duration-300"
             sizes="(min-width: 1024px) 50vw, 100vw"
-            unoptimized={!isOptimizable(selected)}
-            onError={() => markDead(selected)}
+            unoptimized={!isOptimizable(selected) || plain.has(selected)}
+            onError={() => failed(selected)}
           />
         )}
       </div>
@@ -72,8 +75,8 @@ export default function ProductImageGallery({ images: allImages, title }: Props)
                 fill
                 className="object-cover"
                 sizes="120px"
-                unoptimized={!isOptimizable(img.image_url)}
-                onError={() => markDead(img.image_url)}
+                unoptimized={!isOptimizable(img.image_url) || plain.has(img.image_url)}
+                onError={() => failed(img.image_url)}
               />
             </button>
           ))}

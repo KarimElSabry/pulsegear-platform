@@ -124,6 +124,14 @@ describe('the owner reviews', () => {
     expect(made.urls).toHaveLength(5)
     expect(sent.at(-1)!.subject).toContain('live')
   })
+  it('tells the owner whether the "your watch is live" email was sent', async () => {
+    const id = await submitted()
+    const r = await svc.approveListing(asDb(db), id, { listPriceEgp: 36000 }, deps())
+    expect(r).toMatchObject({ ok: true, emailed: true })
+    const id2 = await submitted()
+    const r2 = await svc.approveListing(asDb(db), id2, { listPriceEgp: 36000 }, deps({ email: async () => false }))
+    expect(r2).toMatchObject({ ok: true, emailed: false }) // still live, but the owner is told the seller was not emailed
+  })
   it('a double click or a second tab cannot create a second product', async () => {
     const id = await submitted()
     const [a, b] = await Promise.all([svc.approveListing(asDb(db), id, { listPriceEgp: 36000 }, deps()), svc.approveListing(asDb(db), id, { listPriceEgp: 36000 }, deps())])

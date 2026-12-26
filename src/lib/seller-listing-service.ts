@@ -205,7 +205,7 @@ export async function rejectListing(db: Db, id: string, note: string, deps: Deps
 }
 
 /** Approve = the listing goes live in the shop at the price you set. The commission is agreed afterwards. */
-export async function approveListing(db: Db, id: string, input: { listPriceEgp: number; adminNote?: string }, deps: Deps): Promise<Res<{ productId: number; slug: string }>> {
+export async function approveListing(db: Db, id: string, input: { listPriceEgp: number; adminNote?: string }, deps: Deps): Promise<Res<{ productId: number; slug: string; emailed: boolean }>> {
   const l = await loadListing(db, id)
   if (!l) return fail('Listing not found.')
   if (!(input.listPriceEgp >= 100 && input.listPriceEgp <= 5_000_000)) return fail('Enter the public price in EGP.')
@@ -227,8 +227,10 @@ export async function approveListing(db: Db, id: string, input: { listPriceEgp: 
     }, urls)
     await db.from('seller_listings').update({ product_id: product.id }).eq('id', id)
     await logEvent(db, id, 'admin', 'approved_live', `public price ${egp(input.listPriceEgp)}`)
-    await deps.email(l.contact_email as string, mail.listingLive(listingTitle(l), Math.round(input.listPriceEgp), `${deps.siteUrl.replace(/\/$/, '')}/products/${product.id}`))
-    return { ok: true, productId: product.id, slug: product.slug }
+    const sent = await deps.email(l.contact_email as string, mail.listingLive(listingTitle(l), Math.round(input.listPriceEgp), `${deps.siteUrl.replace(/\/$/, '')}/products/${product.id}`))
+    const emailed = sent !== false // the email helper answers false when there is no address or Brevo refused
+    if (!emailed) await logEvent(db, id, 'system', 'live_email_failed', 'the seller could not be emailed')
+    return { ok: true, productId: product.id, slug: product.slug, emailed }
   } catch (err) {
     return await revert(err instanceof Error ? `Could not publish: ${err.message}` : 'Could not publish the listing.')
   }

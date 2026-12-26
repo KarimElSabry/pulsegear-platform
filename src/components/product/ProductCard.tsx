@@ -32,6 +32,8 @@ export default function ProductCard({ product }: Props) {
   const { likes, loading, addLike, liked, isSold } = useLikes(product.id!, product.status)
   const sale = useSale(product.id, product.price_egp ?? 0)
   const [imageFailed, setImageFailed] = useState(false) // dead external photo (e.g. expired Vinted link)
+  // If Vercel's image resizer refuses a photo (for example its monthly allowance is used up: HTTP 402), show the original file instead of "No Image".
+  const [plainImage, setPlainImage] = useState(false)
 
   const primaryImage =
     product.images?.find((img) => img.is_primary)?.image_url ??
@@ -58,8 +60,8 @@ export default function ProductCard({ product }: Props) {
               fill
               className="object-cover group-hover:scale-105 transition-transform duration-300"
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-              unoptimized={!isOptimizable(primaryImage)}
-              onError={() => setImageFailed(true)}
+              unoptimized={!isOptimizable(primaryImage) || plainImage}
+              onError={() => (isOptimizable(primaryImage) && !plainImage ? setPlainImage(true) : setImageFailed(true))}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-zinc-600 text-sm">

@@ -27,7 +27,11 @@ const done = (r: { ok: boolean } & ({ message?: string } | object), ok: string):
 export async function approveListingAction(_prev: ListingActionResult | null, f: FormData): Promise<ListingActionResult> {
   await assertAdmin()
   const lid = id(f); if (!lid) return { ok: false, message: 'Missing listing.' }
-  return done(await svc.approveListing(createAdminSupabaseClient(), lid, { listPriceEgp: num(f, 'list_price'), adminNote: text(f, 'admin_note') }, liveDeps()), 'Live on the website. Now agree the commission with the seller.')
+  const r = await svc.approveListing(createAdminSupabaseClient(), lid, { listPriceEgp: num(f, 'list_price'), adminNote: text(f, 'admin_note') }, liveDeps())
+  const ok = r.ok && r.emailed
+    ? 'Live on the website. The seller was emailed. Now agree the commission with the seller.'
+    : 'Live on the website, BUT the seller email was NOT sent (no email address, or the email service refused it). Tell the seller yourself. Then agree the commission.'
+  return done(r, ok)
 }
 
 export async function requestChangesAction(_prev: ListingActionResult | null, f: FormData): Promise<ListingActionResult> {
