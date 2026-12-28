@@ -88,19 +88,19 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-line bg-surface-0/85 backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-6 px-4 py-3 md:px-6 lg:px-8">
-        <Link href="/" className="shrink-0 flex items-center">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 sm:gap-6 px-4 py-3 md:px-6 lg:px-8">
+        <Link href="/" className="min-w-0 shrink flex items-center">
           <Image
            src="/hero/pulsegear-logo-header.png"
            alt="Pulse Gear Egypt"
            width={865}
            height={90}
            priority
-           className="h-8 w-auto sm:h-9 lg:h-10"
+           className="h-8 w-auto max-w-[180px] object-contain object-left sm:h-9 sm:max-w-none lg:h-10"
           />
         </Link>
 
-        <nav className="hidden lg:flex flex-1 items-center justify-center gap-7 xl:gap-9">
+        <nav className="hidden xl:flex flex-1 items-center justify-center gap-5 2xl:gap-8">
           {links.map((link) => {
             const isActive = isActiveLink(link.href)
 
@@ -108,7 +108,7 @@ export default function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`relative whitespace-nowrap text-[16px] 2xl:text-[17px] font-medium tracking-[0.01em] transition-colors duration-200 ${
+                className={`relative whitespace-nowrap text-[15px] 2xl:text-[16px] font-medium tracking-[0.01em] transition-colors duration-200 ${
                   link.highlight
                     ? isActive
                       ? 'text-orange-300'
@@ -133,7 +133,7 @@ export default function Header() {
           })}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className="hidden xl:flex items-center gap-3 shrink-0">
           {authLoading ? (
             <span className="h-10 w-40 animate-pulse rounded-full bg-surface-3" aria-hidden="true" />
           ) : userEmail ? (
@@ -173,7 +173,7 @@ export default function Header() {
         <CartLink />
 
         <button
-          className="flex shrink-0 flex-col gap-1.5 rounded-md p-2 text-white lg:hidden"
+          className="flex shrink-0 flex-col gap-1.5 rounded-md p-2 text-white xl:hidden"
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-label="Toggle menu"
           aria-expanded={menuOpen}
@@ -197,7 +197,7 @@ export default function Header() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-line bg-surface-0 lg:hidden">
+        <div className="border-t border-line bg-surface-0 xl:hidden">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-4 md:px-6 lg:px-8">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {links.map((link) => {
