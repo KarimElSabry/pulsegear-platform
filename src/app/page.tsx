@@ -40,6 +40,7 @@ async function getHomeData(): Promise<HomeData> {
         .from('products')
         .select('*, images:product_images(*)')
         .eq('status', 'available')
+        .or('client_listing.is.null,client_listing.eq.false') // client watches live on /marketplace
         .order('created_at', { ascending: false })
         .limit(16),
       supabase
@@ -47,6 +48,7 @@ async function getHomeData(): Promise<HomeData> {
         .select('*, images:product_images(*)')
         .eq('is_deal', true)
         .eq('status', 'available')
+        .or('client_listing.is.null,client_listing.eq.false')
         .order('created_at', { ascending: false })
         .limit(20),
       supabase.from('products').select('id', { count: 'exact', head: true }).eq('status', 'available'),

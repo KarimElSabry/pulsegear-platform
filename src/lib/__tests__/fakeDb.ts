@@ -26,6 +26,7 @@ const DEFAULTS: Record<string, () => Row> = {
   checkout_items: () => ({ id: ++counter, held: false }),
   deals: () => ({ id: uuid() }),
   payment_receipts: () => ({ id: uuid(), status: 'submitted', created_at: new Date().toISOString() }),
+  agent_leads: () => ({ id: uuid(), created_at: new Date().toISOString() }),
   order_events: () => ({ id: uuid(), created_at: new Date(Date.now() + ++counter).toISOString() }),
 }
 

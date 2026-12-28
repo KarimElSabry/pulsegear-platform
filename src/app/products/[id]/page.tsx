@@ -2,7 +2,7 @@
 // Product detail. The [id] segment is the product slug.
 
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { ProductService } from '@/services/productService'
 import ProductImageGallery from '@/components/ProductImageGallery'
 import PriceSection from '@/components/PriceSection'
@@ -21,11 +21,14 @@ type Props = {
   params: Promise<{ id: string }>
 }
 
+// The [id] segment is normally the product slug. Links that carry the product NUMBER (/products/218, used by the Instagram agent and old messages) are looked up by number too.
+const findProduct = (param: string) => (/^\d{1,9}$/.test(param) ? ProductService.getProductById(Number(param)) : ProductService.getProductBySlug(param))
+
 export const revalidate = 300
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
-  const product = await ProductService.getProductBySlug(id)
+  const product = await findProduct(id)
   if (!product) return { title: 'Product not found' }
 
   const image =
@@ -66,8 +69,10 @@ const CONDITION: Record<string, string> = {
 export default async function ProductDetailsPage({ params }: Props) {
   const { id } = await params
   await releaseExpired(createAdminSupabaseClient()).catch(() => 0) // frees items whose one-hour checkout hold ran out
-  const product = await ProductService.getProductBySlug(id)
+  const product = await findProduct(id)
   if (!product) return notFound()
+  // a number link goes to the product's own address (better for search engines and for sharing)
+  if (/^\d{1,9}$/.test(id) && product.slug) permanentRedirect(`/products/${product.slug}`)
 
   const images = product.images ?? []
   const db = createAdminSupabaseClient()

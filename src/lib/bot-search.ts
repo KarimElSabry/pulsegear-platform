@@ -54,8 +54,9 @@ export async function botSearch(db: SupabaseClient, q: string): Promise<BotSearc
   const score = (text: string) => { const t = text.toLowerCase().replace(/[™®©]/g, ''); return words.filter((w) => t.includes(w)).length }
   const hit = (text: string) => score(text) >= need
 
-  const { data } = await db.from('products').select('id, title, brand, category, description, price_egp').eq('status', 'available').limit(500)
-  const products = ((data as { id: number; title: string; brand: string | null; category: string | null; description: string | null; price_egp: number }[] | null) ?? [])
+  const { data } = await db.from('products').select('id, title, brand, category, description, price_egp, client_listing').eq('status', 'available').limit(500)
+  const products = ((data as { id: number; title: string; brand: string | null; category: string | null; description: string | null; price_egp: number; client_listing?: boolean | null }[] | null) ?? [])
+    .filter((p) => p.client_listing !== true) // client watches are never promoted by the agent
     .map((p) => ({ p, n: score(`${p.title} ${p.brand ?? ''} ${p.category ?? ''} ${p.description ?? ''}`) }))
     .filter((x) => x.n >= need)
     .sort((a, b) => b.n - a.n)

@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import ProductGrid from '@/components/product/ProductGrid'
-import { SELLER_OPTIONS, canonSeller } from '@/lib/sellers'
+import Link from 'next/link'
 
 const conditions = [
   'All', 'New with tags', 'New without tags',
@@ -32,7 +32,6 @@ export default function ProductsContent({ initialBrands }: { initialBrands: stri
   const [condition, setCondition]       = useState('All')
   const [availability, setAvailability] = useState(() => canon(availabilities, searchParams.get('availability')))
   const [category, setCategory]         = useState(() => canon(categories, searchParams.get('category')))
-  const [seller, setSeller]             = useState<string>(() => canonSeller(searchParams.get('seller')))
 
   // When the URL changes (e.g. a header or homepage link), re-apply it during render.
   const urlKey = searchParams.toString()
@@ -42,7 +41,6 @@ export default function ProductsContent({ initialBrands }: { initialBrands: stri
     setBrand(searchParams.get('brand') ?? 'All')
     setAvailability(canon(availabilities, searchParams.get('availability')))
     setCategory(canon(categories, searchParams.get('category')))
-    setSeller(canonSeller(searchParams.get('seller')))
   }
 
   const brands = ['All', ...initialBrands]
@@ -52,6 +50,10 @@ export default function ProductsContent({ initialBrands }: { initialBrands: stri
       <h1 className="text-4xl font-black text-white uppercase mb-10">
         All Products
       </h1>
+      <p className="-mt-6 mb-8 text-sm text-zinc-400">
+        Looking for watches listed by other people in Egypt?{' '}
+        <Link href="/marketplace" className="font-bold text-red-400 underline">Visit the Marketplace</Link>
+      </p>
 
       {/* Filter Bar */}
       <div className="flex flex-wrap gap-4 mb-10 p-5 bg-zinc-900 rounded-2xl border border-zinc-800">
@@ -112,20 +114,6 @@ export default function ProductsContent({ initialBrands }: { initialBrands: stri
           </select>
         </div>
 
-        {/* Seller: Pulse Gear's own products or listings on behalf of clients */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-zinc-500 uppercase tracking-wide">Seller</label>
-          <select
-            value={seller}
-            onChange={(e) => setSeller(e.target.value)}
-            className="bg-zinc-800 text-white text-sm px-4 py-2 rounded-full border border-zinc-700 focus:outline-none focus:border-red-500"
-          >
-            {SELLER_OPTIONS.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </div>
-
         {/* Reset */}
         <div className="flex flex-col justify-end">
           <button
@@ -134,7 +122,6 @@ export default function ProductsContent({ initialBrands }: { initialBrands: stri
               setCondition('All')
               setAvailability('All')
               setCategory('All') // ✅ Reset category too
-              setSeller('All')
             }}
             className="text-sm text-zinc-400 hover:text-red-500 transition-colors px-4 py-2 rounded-full border border-zinc-700 hover:border-red-500"
           >
@@ -150,7 +137,7 @@ export default function ProductsContent({ initialBrands }: { initialBrands: stri
         filterCondition={condition}
         filterAvailability={availability}
         filterCategory={category} // ✅ NEW
-        filterSeller={seller}
+        filterSeller="Pulse Gear" // client watches have their own page: /marketplace
       />
 
     </main>

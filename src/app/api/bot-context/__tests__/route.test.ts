@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({ db: null as unknown as FakeDb, seen: null as FormD
 vi.mock('@/lib/supabase', () => ({ createAdminSupabaseClient: () => h.db }))
 vi.mock('@/lib/promotions-service', () => ({ loadLiveSaleItems: async () => [{ productId: 1, price: 900 }] }))
 vi.mock('@/app/track-order/actions', () => ({ trackOrder: async (_p: unknown, f: FormData) => { h.seen = f; return { ok: true, order: { status: 'On its way' } } } }))
+vi.mock('@/lib/transcribe', () => ({ transcribeAudio: async (u: string) => (u.includes('bad') ? { ok: false, reason: 'nope' } : { ok: true, text: 'garmin swim' }) }))
 import { GET, POST } from '../route'
 import { pickOrderAndDigits } from '@/lib/bot-context'
 
@@ -18,6 +19,40 @@ beforeEach(() => {
     { id: 2, title: 'Old one', brand: 'Polar', status: 'sold', price_egp: 1 },
   ])
   h.db.seed('promotions', [])
+})
+
+describe('client listings', () => {
+  it('are left out of the catalog and the matches, and the context carries the marketplace and sell links', async () => {
+    h.db.seed('products', [
+      { id: 1, title: 'Forerunner 255', brand: 'Garmin', category: 'watch', description: 'GPS watch', condition: 'Very Good', price_egp: 1000, status: 'available' },
+      { id: 3, title: 'Forerunner 265', brand: 'Garmin', category: 'watch', description: 'GPS watch', condition: 'Good', price_egp: 2000, status: 'available', client_listing: true },
+    ])
+    const r = await (await call({ text: 'garmin forerunner' })).json()
+    expect(r.catalog).toContain('#1 '); expect(r.catalog).not.toContain('#3 ')
+    expect(r.matches.products.map((p: { id: number }) => p.id)).toEqual([1])
+    expect(r.marketplaceUrl).toMatch(/\/marketplace$/); expect(r.sellUrl).toMatch(/\/sell$/)
+  })
+})
+
+describe('voice notes', () => {
+  it('recognises a ManyChat media link in the text field by itself', async () => {
+    const r = await (await call({ text: 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1&signature=abc' })).json()
+    expect(r.customerText).toBe('[voice note, may contain mistakes] garmin swim'); expect(r.voice.ok).toBe(true)
+  })
+  it('turns a media link that cannot be transcribed into an empty message (never sends the link on)', async () => {
+    const h2 = await call({ text: 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1&signature=bad' })
+    const r = await h2.json()
+    expect(r.customerText).toBe(''); expect(r.voice.ok).toBe(false)
+  })
+  it('uses the transcript as the customer text', async () => {
+    const r = await (await call({ text: '', audio: 'https://x.fbsbx.com/a' })).json()
+    expect(r.customerText).toBe('[voice note, may contain mistakes] garmin swim'); expect(r.voice).toEqual({ used: true, ok: true })
+    expect(r.matches.products.map((p: { id: number }) => p.id)).toEqual([1])
+  })
+  it('keeps the typed text and reports the problem when transcription fails', async () => {
+    const r = await (await call({ text: 'hi', audio: 'https://bad' })).json()
+    expect(r.customerText).toBe('hi'); expect(r.voice).toEqual({ used: true, ok: false, problem: 'nope' })
+  })
 })
 
 describe('POST /api/bot-context', () => {
