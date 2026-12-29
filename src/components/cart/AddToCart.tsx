@@ -4,6 +4,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { PAY_HOW } from '@/lib/payments-display'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/components/cart/CartProvider'
 import { useVariant } from '@/components/product/VariantContext'
@@ -94,7 +95,7 @@ export default function AddToCart({ productId, discountCode }: Props) {
       )}
 
       <p className="text-xs text-zinc-500">
-        Add to your cart and press Confirm order. Nothing is charged yet: on the next page you pay the 50% deposit by transfer (upload the receipt) or arrange it with us on WhatsApp or Instagram. Card payment is coming soon.
+        Add to your cart and press Confirm order. Nothing is charged yet. {PAY_HOW}{' '}
         Questions? <Link href="/contact" className="text-red-400 hover:text-red-300">Contact us</Link>.
       </p>
     </div>

@@ -1,30 +1,26 @@
 // src/components/layout/PaymentLogos.tsx
-// One white chip per payment method. A logo file is used when it exists in public/payments (name.svg, then name.png); otherwise the name is written.
-// File name = the method in small letters with dashes: "Apple Pay" -> apple-pay.svg, "valU" -> valu.png, "Mobile wallets" -> mobile-wallets.png.
+// One white chip per payment method: its logo when we have the file, otherwise its name.
+// To add a logo, put the file in public/payments and add one line to LOGOS. Only listed files are loaded,
+// so a missing file can never show as a broken picture.
 
-'use client'
-
-import { useState } from 'react'
 import { PAYMENT_METHODS } from '@/lib/payments-display'
 
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-
-function Chip({ name }: { name: string }) {
-  const [tryNo, setTryNo] = useState(0) // 0 = svg, 1 = png, 2 = text
-  return (
-    <li className="flex h-8 min-w-12 items-center justify-center rounded-md bg-white px-2.5 text-xs font-bold text-zinc-900">
-      {tryNo < 2
-        // eslint-disable-next-line @next/next/no-img-element -- optional files the owner adds; a missing file falls back to the name
-        ? <img src={`/payments/${slug(name)}.${tryNo === 0 ? 'svg' : 'png'}`} alt={name} className="h-5 w-auto max-w-16 object-contain" onError={() => setTryNo(tryNo + 1)} />
-        : name}
-    </li>
-  )
+const LOGOS: Partial<Record<(typeof PAYMENT_METHODS)[number], string>> = {
+  Visa: 'visa.svg', Mastercard: 'mastercard.svg', Meeza: 'meeza.svg', 'Apple Pay': 'apple-pay.svg',
+  Fawry: 'fawry.png', Contact: 'contact.webp', Klivvr: 'klivvr.png',
 }
 
 export default function PaymentLogos({ className = '' }: { className?: string }) {
   return (
     <ul className={`flex flex-wrap gap-2 ${className}`} aria-label="Payment methods we accept online">
-      {PAYMENT_METHODS.map((m) => <Chip key={m} name={m} />)}
+      {PAYMENT_METHODS.map((m) => (
+        <li key={m} className="flex h-9 min-w-12 items-center justify-center rounded-md bg-white px-2.5 text-xs font-bold text-zinc-900">
+          {LOGOS[m]
+            // eslint-disable-next-line @next/next/no-img-element -- small fixed files, nothing for the image resizer to do
+            ? <img src={`/payments/${LOGOS[m]}`} alt={m} width={64} height={24} className="h-6 w-auto max-w-16 object-contain" />
+            : m}
+        </li>
+      ))}
     </ul>
   )
 }

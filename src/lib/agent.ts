@@ -38,6 +38,21 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&a
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const arabic = (t: string) => /[\u0600-\u06FF]/.test(t)
 
+/**
+ * The request for Claude. The Claude 5 models think before they answer unless told otherwise, which is too slow for a chat that
+ * must answer in seconds and can use up the whole answer: Haiku 5.5 gets thinking off, the others the lightest effort.
+ * Older models (4.x) reject these settings, so they get none.
+ */
+export function modelRequest(model: string, system: string, user: string) {
+  return {
+    model, max_tokens: 2000,
+    ...(/claude-(haiku|sonnet|opus)-5|claude-fable/.test(model) ? { output_config: { effort: 'low' } } : {}),
+    ...(/claude-haiku-5/.test(model) ? { thinking: { type: 'disabled' } } : {}),
+    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: user }],
+  }
+}
+
 /** The model must answer with one JSON object; anything else counts as a failure. */
 export function parseModelAnswer(raw: string | null): Parsed | null {
   if (!raw) return null
@@ -93,13 +108,25 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
     `Approved answers:\n${approved}`, `Customer message: ${shown}`,
   ].join('\n')
 
-  const parsed = parseModelAnswer(await deps.callModel(deps.system, user, (deps.budgetMs ?? 8500) - (Date.now() - started)))
-  if (!parsed) { // the model failed or answered badly: usually a one-off, so the customer is asked to send it again and the owner is pinged.
-    // Not a handover: that would tag the chat "human" in ManyChat and one slow answer would silence the agent for this customer for good.
-    const reply = arabic(shown) || !shown ? 'معلش، حصلت مشكلة بسيطة عندنا. ممكن تبعت رسالتك تاني؟ 🙏' : 'Sorry, small hiccup on our side. Could you send that again? 🙏'
-    await log({ handover: false, reply, reason: 'agent error' })
-    await deps.notify(`⚠️ <b>Agent could not answer</b> (the customer was asked to send it again)\n${who}\n"${esc(shown.slice(0, 200))}"`)
-    return { reply, handover: false, customerText: shown }
+  let why = ''
+  let parsed: Parsed | null = null
+  try {
+    const raw = await deps.callModel(deps.system, user, (deps.budgetMs ?? 8500) - (Date.now() - started))
+    parsed = parseModelAnswer(raw)
+    if (!parsed) why = raw ? `the answer was not in the expected format: ${raw.slice(0, 150)}` : 'no answer'
+  } catch (err) { why = err instanceof Error ? err.message : String(err) }
+
+  if (!parsed) {
+    // One failure is usually a one-off: ask the customer to send it again. Two in a row: stop and hand the chat to the owner.
+    const { data: last } = await db.from('agent_leads').select('reason').eq('chat_key', input.id).order('created_at', { ascending: false }).limit(1)
+    const again = ((last as { reason: string | null }[] | null) ?? [])[0]?.reason === 'agent error'
+    const reply = again
+      ? (arabic(shown) || !shown ? 'الفريق هيرد عليك هنا في أقرب وقت 🙏' : 'The team will reply here shortly 🙏')
+      : (arabic(shown) || !shown ? 'معلش، حصلت مشكلة بسيطة عندنا. ممكن تبعت رسالتك تاني؟ 🙏' : 'Sorry, small hiccup on our side. Could you send that again? 🙏')
+    if (again) await db.from('agent_memory').upsert({ chat_key: input.id, history: `${past} Customer: ${shown}`.trim().slice(-MEMORY_CHARS), handed_over_until: new Date(now.getTime() + TAG_GRACE_MINUTES * 60_000).toISOString(), updated_at: now.toISOString() }, { onConflict: 'chat_key' })
+    await log({ handover: again, reply, reason: again ? 'agent failed twice' : 'agent error' })
+    await deps.notify(`⚠️ <b>Agent could not answer</b> (${again ? 'twice in a row, the chat is now yours' : 'the customer was asked to send it again'})\n${who}\n"${esc(shown.slice(0, 200))}"\nWhy: ${esc(why.slice(0, 300))}`)
+    return { reply, handover: again, customerText: shown }
   }
 
   const history = `${past} Customer: ${shown} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)

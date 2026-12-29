@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { PAYMENT_DETAILS, groupIban } from '@/lib/payment-details'
 import { MAX_RECEIPT_BYTES } from '@/lib/receipts'
 import { egp } from '@/lib/checkout-core'
+import { CHANGE_OF_MIND, EASYKASH_LIVE } from '@/lib/payments-display'
 import { instagramDmUrl, whatsappOrderUrl } from '@/lib/contact'
 
 function CopyRow({ label, value, shown }: { label: string; value: string; shown?: string }) {
@@ -65,10 +66,10 @@ export default function PaymentOptions({ code, token, total, deposit, phone }: {
     <section className="mt-6 space-y-4">
       <h2 className="text-xl font-black text-white">How would you like to pay?</h2>
       <ul className="rounded-xl border border-amber-800 bg-amber-900/20 px-4 py-3 text-sm text-amber-200 space-y-1 list-disc ps-8">
-        <li>Reserved items must be paid for to get them. An order is confirmed once we receive the <b>50% deposit</b> ({egp(deposit)}). The rest is paid when your order is delivered.</li>
+        <li>Reserved items must be paid for to get them. An order is confirmed once we receive your payment: the <b>50% deposit</b> ({egp(deposit)}) with the rest on delivery{EASYKASH_LIVE ? ', or the full amount online' : ''}.</li>
         <li>After your payment is confirmed we will reach out to you to arrange the delivery. Delivery takes about <b>1 to 2 weeks</b>.</li>
         <li>We hold your items for 24 hours. Send your receipt before then and we keep them for 48 hours while we check it.</li>
-        <li>Our payment gateway is under construction, so paying by Visa or credit card <b>will be available soon</b>.</li>
+        <li>{CHANGE_OF_MIND}</li>
       </ul>
 
       <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
@@ -135,11 +136,6 @@ export default function PaymentOptions({ code, token, total, deposit, phone }: {
           <a href={whatsappOrderUrl(chatMessage)} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-green-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-green-600">💬 WhatsApp</a>
           <a href={instagramDmUrl()} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-zinc-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-zinc-600">📷 Instagram message</a>
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-dashed border-zinc-700 p-5 opacity-70">
-        <h3 className="text-lg font-black text-white">Visa / credit card</h3>
-        <p className="mt-1 text-sm text-zinc-400">Coming soon. Our payment gateway is under construction.</p>
       </div>
     </section>
   )

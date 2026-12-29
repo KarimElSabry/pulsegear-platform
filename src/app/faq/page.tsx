@@ -246,8 +246,8 @@ Marketplace prices may change frequently, while our displayed price reflects wha
         q: "How do I reserve a product?",
         arQ: "إزاي أحجز منتج؟",
         type: "text",
-        a: `Simply press the Reserve on WhatsApp button or contact us through Instagram.`,
-        arA: `ببساطة اضغط على زر Reserve on WhatsApp أو كلمنا على Instagram.`,
+        a: `Add the item to your cart and press Confirm order: it is held for you for 24 hours. You can also message us on WhatsApp or Instagram.`,
+        arA: `ضيف المنتج في السلة واعمل "Confirm order": هيتحجزلك 24 ساعة. وكمان تقدر تكلمنا على WhatsApp أو Instagram.`,
       },
       {
         q: "How do I order?",
@@ -282,6 +282,21 @@ You can reserve multiple products or request products that are not currently lis
 تقدر تحجز أكتر من منتج، أو تطلب منتجات مش موجودة حاليًا على الموقع.`,
       },
       {
+        q: "What if I change my mind after you sourced the item from Europe?",
+        arQ: "لو غيرت رأيي بعد ما جبتولي المنتج من أوروبا، إيه اللي هيحصل؟",
+        type: "text",
+        a: `If you change your mind after we have sourced your item from Europe and before it is delivered to you, we return what you paid minus the shipping costs.
+
+How the money is returned is agreed with our team for each case.
+
+Please be sure about the model before you pay. Ask us anything first on WhatsApp or Instagram.`,
+        arA: `لو غيرت رأيك بعد ما جبنالك المنتج من أوروبا وقبل ما تستلمه، بنرجعلك اللي دفعته بعد خصم مصاريف الشحن.
+
+طريقة رد المبلغ بنتفق عليها مع الفريق حسب كل حالة.
+
+اتأكد من الموديل قبل ما تدفع، واسألنا عن أي حاجة الأول على واتساب أو إنستجرام.`,
+      },
+      {
         q: "How can I track my order?",
         arQ: "إزاي أتابع طلبي؟",
         type: "text",
@@ -296,12 +311,12 @@ You will see the current status, every update with its date and time, and the ex
         q: "Can I cancel my reservation?",
         arQ: "ممكن ألغي الحجز؟",
         type: "text",
-        a: `Please contact us as soon as possible.
+        a: `Before your order is confirmed, you can cancel it yourself from your order page. After that, contact us as soon as possible.
 
-Cancellation depends on whether the purchasing process has already started.`,
-        arA: `كلمنا في أسرع وقت ممكن.
+If you change your mind after we have sourced your item from Europe and before it is delivered to you, we return what you paid minus the shipping costs.`,
+        arA: `قبل ما الطلب يتأكد، تقدر تلغيه بنفسك من صفحة الطلب. بعد كده كلمنا في أسرع وقت ممكن.
 
-إمكانية إلغاء الحجز بتعتمد على إذا كانت عملية الشراء بدأت بالفعل ولا لأ.`,
+لو غيرت رأيك بعد ما جبنالك المنتج من أوروبا وقبل ما تستلمه، بنرجعلك اللي دفعته بعد خصم مصاريف الشحن.`,
       },
     ],
   },

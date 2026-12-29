@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/components/cart/CartProvider'
 import { useQuote } from '@/components/cart/useQuote'
+import { PAY_HOW, CHANGE_OF_MIND } from '@/lib/payments-display'
 import OrderSummary from '@/components/cart/OrderSummary'
 import AskUsFirst from '@/components/cart/AskUsFirst'
 import { DISCOUNT_KEY } from '@/lib/cart'
@@ -104,10 +105,11 @@ export default function CheckoutClient({ defaults, loggedIn }: Props) {
         <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5 text-sm text-zinc-300">
           <h2 className="text-lg font-black text-white">What happens next</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>You press <b className="text-white">Confirm order</b>. Nothing is charged on the website.</li>
-            <li>We hold your items for 24 hours and message you on WhatsApp on the number above.</li>
-            <li>We agree on payment and delivery with you there, and your order is confirmed.</li>
+            <li>You press <b className="text-white">Confirm order</b>. Nothing is charged yet.</li>
+            <li>We hold your items for 24 hours, open your order page and message you on WhatsApp on the number above.</li>
+            <li>{PAY_HOW}</li>
           </ol>
+          <p className="mt-3 text-zinc-400">{CHANGE_OF_MIND}</p>
         </section>
       </div>
 

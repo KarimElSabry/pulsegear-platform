@@ -13,6 +13,7 @@ import { isOptimizable } from '@/lib/image-hosts'
 import { DISCOUNT_KEY, NOTE_MAX, lineKey } from '@/lib/cart'
 import { egp } from '@/lib/checkout-core'
 import { problemText } from '@/lib/quote'
+import { PAY_HOW, PAY_OWN_ONLY } from '@/lib/payments-display'
 
 export default function CartClient() {
   const cart = useCart()
@@ -119,7 +120,9 @@ export default function CartClient() {
           </button>
         )}
         <AskUsFirst lines={quote?.lines ?? []} />
-        <p className="text-xs text-zinc-500">Nothing is charged when you confirm. We hold your items for 24 hours, and you choose how to pay the 50% deposit on the next page: upload a transfer receipt, or arrange it with us on WhatsApp or Instagram. Card payment is coming soon.</p>
+        <p className="text-xs text-zinc-500">Nothing is charged when you confirm. We hold your items for 24 hours.</p>
+        <p className="text-xs text-zinc-500">{PAY_HOW}</p>
+        {PAY_OWN_ONLY && <p className="text-xs text-zinc-500">{PAY_OWN_ONLY}</p>}
       </aside>
     </div>
   )

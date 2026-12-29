@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { FakeDb } from './fakeDb'
-import { runAgent, parseModelAnswer, type AgentDeps } from '@/lib/agent'
+import { runAgent, parseModelAnswer, modelRequest, type AgentDeps } from '@/lib/agent'
 
 vi.mock('@/lib/bot-context', () => ({ buildBotContext: async () => ({ note: '', productUrl: 'u', campaigns: [], catalog: 'cat', matches: [], tracking: null }) }))
 vi.mock('@/lib/transcribe', () => ({ transcribeAudio: async () => ({ ok: true, text: 'garmin swim' }) }))
@@ -77,5 +77,21 @@ describe('runAgent', () => {
     const out = await runAgent(s.db, { ...input, id: 'c' }, s.deps)
     expect(s.callModel).toHaveBeenCalledTimes(2)
     expect(out.handover).toBe(false)
+  })
+})
+
+describe('the Claude request and repeated failures', () => {
+  it('keeps thinking short on Claude 5 models and sends neither setting to older ones', () => {
+    expect(modelRequest('claude-haiku-5-5', 's', 'u')).toMatchObject({ output_config: { effort: 'low' }, thinking: { type: 'disabled' } })
+    expect(modelRequest('claude-sonnet-5-6', 's', 'u')).not.toHaveProperty('thinking')
+    expect(modelRequest('claude-haiku-4-5', 's', 'u')).not.toHaveProperty('output_config')
+  })
+  it('tells the owner why, and hands the chat over on the second failure in a row', async () => {
+    const s = setup(async () => { throw new Error('Claude refused: 400 credit balance is too low') })
+    expect((await runAgent(s.db, input, s.deps)).handover).toBe(false)
+    expect(String(s.notify.mock.calls[0])).toContain('credit balance')
+    expect((await runAgent(s.db, { ...input, text: 'hello?' }, s.deps)).handover).toBe(true)
+    await runAgent(s.db, { ...input, text: 'anyone?' }, s.deps)
+    expect(s.callModel).toHaveBeenCalledTimes(2) // silent after the handover: no more model calls
   })
 })

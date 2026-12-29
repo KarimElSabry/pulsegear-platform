@@ -10,7 +10,7 @@ export default function OrderSummary({ quote }: { quote: QuoteResult }) {
       <Row label="Subtotal" value={egp(t.subtotal)} />
       {t.discount > 0 && <Row label={`Discount${quote.discountCode ? ` (${quote.discountCode})` : ''}`} value={`− ${egp(t.discount)}`} green />}
       <Row label="Total" value={egp(t.total)} bold />
-      <p className="text-xs text-zinc-500">Payment and delivery are arranged with you on WhatsApp after you confirm.</p>
+      <p className="text-xs text-zinc-500">Nothing is charged when you confirm. You choose how to pay on your order page.</p>
       {quote.lines.some((l) => l.problem !== 'ok') && (
         <p className="rounded-lg bg-amber-900/20 px-3 py-2 text-amber-300">
           {quote.lines.filter((l) => l.problem !== 'ok').map(problemText).join('. ')}.

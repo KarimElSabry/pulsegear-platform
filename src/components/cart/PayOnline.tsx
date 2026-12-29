@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { egp } from '@/lib/checkout-core'
+import { CHANGE_OF_MIND } from '@/lib/payments-display'
 import PaymentLogos from '@/components/layout/PaymentLogos'
 import { VAT_ON_BUYER } from '@/lib/easykash-fees'
 
@@ -25,6 +26,7 @@ export default function PayOnline({ code, token, total }: { code: string; token:
     <section className="mt-6 rounded-2xl border border-sky-700 bg-sky-900/20 p-5">
       <h2 className="text-lg font-black text-white">Option 1: pay in full online</h2>
       <p className="mt-1 text-sm text-zinc-300">Pay {egp(total)} now by bank card, mobile wallet, Fawry or Aman, or an instalment plan. The payment page is run by our payment partner EasyKash. Nothing is due on delivery.</p>
+      <p className="mt-2 text-xs text-zinc-400">{CHANGE_OF_MIND}</p>
       <PaymentLogos className="mt-3" />
       <button type="button" onClick={pay} disabled={busy} className="mt-4 w-full rounded-full bg-sky-500 px-6 py-3 font-black text-black hover:bg-sky-400 disabled:opacity-60">
         {busy ? 'Opening the payment page…' : `Pay ${egp(total)} online`}

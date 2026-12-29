@@ -1,5 +1,6 @@
 // src/components/home/HomeFaq.tsx
 import Link from 'next/link'
+import { PAY_HOW } from '@/lib/payments-display'
 import ContactForm from '@/components/ContactForm'
 
 const FAQS = [
@@ -7,7 +8,7 @@ const FAQS = [
   { q: 'Are the products original?', a: 'Yes. Every item is 100% authentic and bought from trusted international sellers.' },
   { q: 'What conditions do products come in?', a: 'Brand New, Like New, Very Good or Good. The condition is shown clearly on every product page.' },
   { q: 'How long does delivery take?', a: 'Usually 1–2 weeks depending on where the product ships from.' },
-  { q: 'How do I pay?', a: '50% upfront via Instapay or bank transfer, and 50% cash on delivery.' },
+  { q: 'How do I pay?', a: PAY_HOW },
   { q: 'Can I request a product that is not listed?', a: 'Yes. Use the Request a Product page and we will source it for you.' },
 ]
 

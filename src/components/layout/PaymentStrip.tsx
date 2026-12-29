@@ -19,10 +19,10 @@ export default function PaymentStrip() {
           // eslint-disable-next-line @next/next/no-img-element -- optional file the owner adds later; a missing file falls back to text
           ? <img src="/payments/easykash.png" alt="EasyKash" className="h-9 w-auto rounded bg-white px-2 py-1" onError={() => setLogo(false)} />
           : <span className="text-base font-black text-white">EasyKash</span>}
-        <span className="text-sm text-zinc-400">Pay online in full, or 50% deposit and the rest on delivery.</span>
+        <span className="text-sm text-zinc-400">Pay the full amount online.</span>
       </div>
       <PaymentLogos className="mt-4" />
-      <p className="mt-3 text-xs text-zinc-500">Also accepted: InstaPay, bank transfer and cash on delivery. Online payment is for Pulse Gear&apos;s own products.</p>
+      <p className="mt-3 text-xs text-zinc-500">Or pay a 50% deposit by InstaPay or bank transfer and the rest in cash on delivery. Online payment is not available for items listed by clients.</p>
     </div>
   )
 }
