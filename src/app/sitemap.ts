@@ -2,6 +2,7 @@
 // Generated from the DB (products) and the posts registry, so it never
 // lists a URL that does not exist.
 
+import { visible } from '@/lib/visible'
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/site'
 import { posts, categoryIndexes } from '@/content/posts'
@@ -53,12 +54,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = createAdminSupabaseClient()
     const { data } = await supabase
       .from('products')
-      .select('slug, created_at, sold_at, status')
+      .select('*')
       .not('slug', 'is', null)
       .order('created_at', { ascending: false })
       .limit(5000)
 
-    productEntries = (data ?? []).map((p) => ({
+    productEntries = visible(data).map((p) => ({
       url: `${SITE_URL}/products/${p.slug}`,
       lastModified: new Date(p.sold_at ?? p.created_at ?? now),
       changeFrequency: p.status === 'available' ? ('weekly' as const) : ('monthly' as const),

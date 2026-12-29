@@ -1,5 +1,6 @@
 // src/app/api/products/route.ts
 
+import { visible } from '@/lib/visible'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(
       {
-        data,
+        data: visible(data),
         total: count ?? 0,
         page,
         limit,

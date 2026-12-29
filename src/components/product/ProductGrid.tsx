@@ -2,6 +2,7 @@
 
 'use client'
 
+import { visible } from '@/lib/visible'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
 import type { Product } from '@/types/product'
@@ -58,7 +59,7 @@ export default function ProductGrid({
       return
     }
 
-    setProducts((data ?? []) as Product[])
+    setProducts(visible(data) as Product[])
     setLoading(false)
   }, [supabase, filterAvailability])
 

@@ -44,7 +44,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const query = typeof params.q === 'string' ? params.q.slice(0, 80) : ''
 
   const [{ data: checkoutRows, error: checkoutError }, dealsResult] = await Promise.all([
-    db.from('checkout_orders').select('id, code, status, customer_name, phone, created_at, total_egp, hold_expires_at').order('created_at', { ascending: false }).limit(200),
+    db.from('checkout_orders').select('id, code, status, customer_name, phone, created_at, total_egp, hold_expires_at, view_token').order('created_at', { ascending: false }).limit(200),
     db.from('deals').select('*').order('created_at', { ascending: false }).limit(500),
   ])
   if (dealsResult.error) {
@@ -64,6 +64,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const [productRequests, discountCodes] = await Promise.all([getOpenProductRequests().catch(() => []), getDiscountCodes().catch(() => [])])
   const fullById = new Map(fullDeals.map((d) => [d.id, d]))
   const ids = checkouts.map((c) => c.id)
+  const payLink = new Map(((checkoutRows ?? []) as { id: string; code: string; view_token?: string | null }[]).filter((c) => c.view_token).map((c) => [c.id, `${SITE_URL}/checkout/${c.code}?t=${c.view_token}`]))
   const { data: itemRows } = ids.length
     ? await db.from('checkout_items').select('checkout_id, title, color_name, quantity, unit_price_egp, discount_egp, note').in('checkout_id', ids).order('id')
     : { data: [] }
@@ -150,6 +151,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         )}
 
         {o.kind === 'online' && o.checkout && o.checkout.status !== 'rejected' && <ReceiptsPanel receipts={receipts.filter((r) => r.checkoutId === o.checkout!.id)} total={o.total} />}
+
+        {o.kind === 'online' && o.checkout && o.checkout.status !== 'rejected' && payLink.has(o.checkout.id) && (
+          <div className="rounded-lg border border-sky-800 bg-sky-900/20 p-3 text-xs text-zinc-300">
+            <a href={payLink.get(o.checkout.id)} target="_blank" rel="noopener noreferrer" className="font-bold text-sky-300 underline">🔗 Customer&apos;s order and payment page</a>
+            <p className="mt-1">Payment link to send (click it once to select all, then copy). The &quot;Pay online&quot; button shows there after the order is confirmed.</p>
+            <code className="mt-1 block select-all break-all text-zinc-100">{payLink.get(o.checkout.id)}</code>
+          </div>
+        )}
 
         {openOnline && (
           <div className="space-y-2">

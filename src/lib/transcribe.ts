@@ -57,7 +57,9 @@ export async function transcribeAudio(rawUrl: string, deps: Deps = {}): Promise<
     // Instagram sends audio as .mp4 (type video/mp4). Groq and OpenAI accept mp4 audio when it is named .mp4 and typed audio/mp4.
     const isMp4 = file.type.includes('mp4') || file.type === 'application/octet-stream'
     form.set('file', new Blob([file.bytes], { type: isMp4 ? 'audio/mp4' : file.type }), isMp4 ? 'voice.mp4' : `voice.${file.type.includes('ogg') ? 'ogg' : file.type.includes('wav') ? 'wav' : file.type.includes('webm') ? 'webm' : 'mp3'}`)
-    form.set('model', deps.model ?? process.env.TRANSCRIBE_MODEL ?? (useGroq ? 'whisper-large-v3' : 'whisper-1'))
+    // an OpenAI model name (gpt-...) left in TRANSCRIBE_MODEL while Groq is used would be refused: use Groq's own model instead
+    const wanted = deps.model ?? (process.env.TRANSCRIBE_MODEL?.trim() || undefined)
+    form.set('model', useGroq ? (wanted && !wanted.startsWith('gpt-') ? wanted : 'whisper-large-v3') : wanted ?? 'whisper-1')
     // TRANSCRIBE_LANGUAGE=ar tells the model to expect Arabic (much better for Egyptian speech); leave it empty to auto-detect.
     const language = (process.env.TRANSCRIBE_LANGUAGE ?? '').trim()
     if (/^[a-z]{2}$/.test(language)) form.set('language', language)

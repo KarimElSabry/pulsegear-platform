@@ -41,3 +41,17 @@ describe('transcribeAudio', () => {
     expect((await transcribeAudio('https://x.fbsbx.com/a', { fetchImpl: f, apiKey: 'k' })).ok).toBe(false)
   })
 })
+
+describe('Groq with an OpenAI model name left in Vercel', () => {
+  it('uses the Groq model instead', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'k'); vi.stubEnv('TRANSCRIBE_MODEL', 'gpt-4o-transcribe')
+    let sent = ''
+    const fetchImpl = vi.fn(async (u: unknown, init?: RequestInit) => {
+      if (String(u).includes('groq')) { sent = String((init!.body as FormData).get('model')); return new Response(JSON.stringify({ text: 'hi' })) }
+      return new Response(new Uint8Array([1]), { headers: { 'content-type': 'video/mp4' } })
+    }) as unknown as typeof fetch
+    await transcribeAudio('https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1', { fetchImpl })
+    vi.unstubAllEnvs()
+    expect(sent).toBe('whisper-large-v3')
+  })
+})

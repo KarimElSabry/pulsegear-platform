@@ -1,12 +1,13 @@
 // src/app/sold/page.tsx
 
+import { visible } from '@/lib/visible'
 import { ProductService } from '@/services/productService'
 import Image from 'next/image'
 import { isOptimizable } from '@/lib/image-hosts'
 import { isClientListing } from '@/lib/sellers'
 
 export default async function SoldArchivePage() {
-  const soldProducts = await ProductService.getProducts({ status: 'sold' })
+  const soldProducts = visible(await ProductService.getProducts({ status: 'sold' }))
 
   // Watches sold for a client: listed by hand or through the marketplace (both are marked client_listing)
   const forClient = new Set<number>(soldProducts.filter((p) => isClientListing(p)).map((p) => Number(p.id)))

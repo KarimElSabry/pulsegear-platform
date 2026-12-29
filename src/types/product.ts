@@ -55,6 +55,7 @@ export interface Product {
 
   // 👤 Listed on behalf of a client (shop filter "Client listing")
   client_listing?:   boolean
+  hidden?:           boolean
 
   // 🔗 Source
   source?:           ProductSource

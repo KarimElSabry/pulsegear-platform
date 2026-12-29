@@ -1,6 +1,7 @@
 // src/lib/promotions-service.ts
 // Server only: reads campaigns. Tolerant of migration 20261110 not being run yet: without the tables nothing is on sale.
 
+import { visible } from '@/lib/visible'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { liveCampaigns, normalizeItem, saleFor, type LiveCampaignInfo, type Promotion, type PromotionItem } from '@/lib/promotions'
 import { variantPrice } from '@/lib/stock'
@@ -92,7 +93,7 @@ export async function loadLiveCampaigns(db: SupabaseClient, now: Date, opts: { p
   if (live.length === 0) return []
   const ids = [...new Set(items.filter((i) => live.some((c) => c.id === i.promotion_id)).map((i) => i.product_id))]
   const { data } = await db.from('products').select('*, images:product_images(*)').in('id', ids).eq('status', 'available')
-  const byId = new Map(((data ?? []) as Product[]).map((p) => [Number(p.id), p]))
+  const byId = new Map((visible(data) as Product[]).map((p) => [Number(p.id), p]))
   const out: LiveCampaign[] = []
   for (const c of live) {
     const mine = items.filter((i) => i.promotion_id === c.id).sort((a, b) => b.percent_off - a.percent_off)

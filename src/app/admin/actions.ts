@@ -46,6 +46,14 @@ export async function updateProductStatus(id: number, status: ProductStatus): Pr
   revalidatePath('/', 'layout')
 }
 
+export async function setProductHidden(id: number, hidden: boolean): Promise<{ ok: boolean; message: string }> {
+  await assertAdmin()
+  const { error } = await createAdminSupabaseClient().from('products').update({ hidden }).eq('id', id)
+  if (error) return { ok: false, message: `Not saved: ${error.message}. Did you run 20261229_04_hidden_products.sql?` }
+  revalidatePath('/', 'layout')
+  return { ok: true, message: '' }
+}
+
 export async function triggerVintedSync(): Promise<SyncResult> {
   await assertAdmin()
   const appUrl = process.env.NEXT_PUBLIC_APP_URL

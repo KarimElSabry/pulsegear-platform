@@ -2,6 +2,7 @@
 // Server-rendered homepage. Data is fetched here once per minute (ISR);
 // only the interactive rails (carousels, like/wishlist buttons) are client code.
 
+import { visible } from '@/lib/visible'
 import Link from 'next/link'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import type { Product } from '@/types/product'
@@ -36,7 +37,7 @@ async function getHomeData(): Promise<HomeData> {
   const empty: HomeData = { featured: [], deals: [], stats: { available: 0, sold: 0, brands: 0 }, brands: [], categories: [] }
   try {
     const supabase = createAdminSupabaseClient()
-    const [featuredRes, dealsRes, availRes, soldRes, brandRes, catRes] = await Promise.all([
+    const [featuredRes, dealsRes, soldRes, brandRes, catRes] = await Promise.all([
       supabase
         .from('products')
         .select('*, images:product_images(*)')
@@ -52,28 +53,27 @@ async function getHomeData(): Promise<HomeData> {
         .or('client_listing.is.null,client_listing.eq.false')
         .order('created_at', { ascending: false })
         .limit(20),
-      supabase.from('products').select('id', { count: 'exact', head: true }).eq('status', 'available'),
       supabase.from('products').select('id', { count: 'exact', head: true }).eq('status', 'sold'),
-      supabase.from('products').select('brand').not('brand', 'is', null),
+      supabase.from('products').select('*').not('brand', 'is', null),
       supabase
         .from('products')
-        .select('category, images:product_images(image_url, is_primary, display_order)')
+        .select('*, images:product_images(image_url, is_primary, display_order)')
         .eq('status', 'available')
         .order('created_at', { ascending: false }),
     ])
 
-    const brands = [...new Set((brandRes.data ?? []).map((r) => String(r.brand).trim()).filter(Boolean))].sort()
+    const brands = [...new Set(visible(brandRes.data).map((r) => String(r.brand).trim()).filter(Boolean))].sort()
 
     return {
-      featured: (featuredRes.data ?? []) as Product[],
-      deals: (dealsRes.data ?? []) as Product[],
+      featured: visible(featuredRes.data) as Product[],
+      deals: visible(dealsRes.data) as Product[],
       stats: {
-        available: availRes.count ?? 0,
+        available: visible(catRes.data).length,
         sold: soldRes.count ?? 0,
         brands: brands.length,
       },
       brands,
-      categories: buildCategoryTiles((catRes.data ?? []) as Parameters<typeof buildCategoryTiles>[0]),
+      categories: buildCategoryTiles(visible(catRes.data) as Parameters<typeof buildCategoryTiles>[0]),
     }
   } catch (error) {
     console.error('[home] data fetch failed:', error)

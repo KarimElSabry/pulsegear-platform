@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website', images: [{ url: image, alt: product.title }] },
-    robots: product.status === 'sold' ? { index: false, follow: true } : undefined,
+    robots: product.status === 'sold' || product.hidden ? { index: false, follow: true } : undefined,
   }
 }
 

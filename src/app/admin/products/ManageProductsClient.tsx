@@ -11,7 +11,7 @@ import { photoGroups } from '@/lib/variant-images'
 import { uploadProductPhoto } from '@/lib/product-photo-upload'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
 import { filterProducts, statusCounts, type StatusFilter } from '@/lib/product-admin-filter'
-import { deleteProduct, updateProductStatus, triggerVintedSync } from '@/app/admin/actions'
+import { deleteProduct, updateProductStatus, triggerVintedSync, setProductHidden } from '@/app/admin/actions'
 import { parseEurInput } from '@/lib/euro-price'
 import FeeGuide from '@/components/admin/FeeGuide'
 
@@ -714,6 +714,13 @@ export default function ManageProductsClient({ products: initialProducts }: Prop
     } catch (error) { console.error('Failed to update status:', error) }
   }
 
+  const handleHidden = async (id: number, hidden: boolean) => {
+    const res = await setProductHidden(id, hidden)
+    if (!res.ok) return alert(res.message)
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, hidden } : p)))
+    router.refresh()
+  }
+
   const handleDelete = async (id: number) => {
     if (!confirm('Are you sure you want to delete this product?')) return
     try {
@@ -982,6 +989,16 @@ export default function ManageProductsClient({ products: initialProducts }: Prop
                           className="bg-green-600 hover:bg-green-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition">
                           ✅ Mark as Available
                         </button>
+                      )}
+
+                      <button onClick={() => handleHidden(product.id!, !product.hidden)}
+                        title="A hidden product is not shown in the shop, search or by the Instagram agent. Its own link still works."
+                        className="bg-zinc-600 hover:bg-zinc-500 text-white px-3 py-1 rounded-lg text-xs font-bold transition">
+                        {product.hidden ? '👁️ Show (hidden now)' : '🙈 Hide'}
+                      </button>
+                      {product.hidden && (
+                        <a href={`/products/${product.slug ?? product.id}`} target="_blank" rel="noopener noreferrer"
+                          className="bg-zinc-800 text-white px-3 py-1 rounded-lg text-xs font-bold underline">Open its link</a>
                       )}
 
                       <button onClick={() => handleDelete(product.id!)}

@@ -3,6 +3,7 @@
 // ("does it have GPS?", "which watch for swimming?"). Searches available products (title, brand, category, description) and blog articles.
 // Public facts only. Matching is done in code (at least 60% of the useful words must appear), so the search text never reaches a database query.
 
+import { visible } from '@/lib/visible'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SITE_URL } from '@/lib/site'
 import { posts, postHref } from '@/content/posts'
@@ -54,8 +55,8 @@ export async function botSearch(db: SupabaseClient, q: string): Promise<BotSearc
   const score = (text: string) => { const t = text.toLowerCase().replace(/[™®©]/g, ''); return words.filter((w) => t.includes(w)).length }
   const hit = (text: string) => score(text) >= need
 
-  const { data } = await db.from('products').select('id, title, brand, category, description, price_egp, client_listing').eq('status', 'available').limit(500)
-  const products = ((data as { id: number; title: string; brand: string | null; category: string | null; description: string | null; price_egp: number; client_listing?: boolean | null }[] | null) ?? [])
+  const { data } = await db.from('products').select('*').eq('status', 'available').limit(500)
+  const products = (visible(data) as { id: number; title: string; brand: string | null; category: string | null; description: string | null; price_egp: number; client_listing?: boolean | null }[])
     .filter((p) => p.client_listing !== true) // client watches are never promoted by the agent
     .map((p) => ({ p, n: score(`${p.title} ${p.brand ?? ''} ${p.category ?? ''} ${p.description ?? ''}`) }))
     .filter((x) => x.n >= need)

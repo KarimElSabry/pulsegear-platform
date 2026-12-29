@@ -2,6 +2,7 @@
 // Vercel cron calls this with GET and `Authorization: Bearer <CRON_SECRET>`.
 // POST is kept for manual triggers with the same header.
 
+import { visible } from '@/lib/visible'
 import { NextResponse } from 'next/server'
 import { sendWeeklyNewsletter } from '@/lib/brevo'
 import { createAdminSupabaseClient } from '@/lib/supabase'
@@ -23,7 +24,7 @@ async function handle(req: Request) {
     const oneWeekAgo = new Date()
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7)
 
-    const [{ data: newProducts, error: newErr }, { data: soldProducts, error: soldErr }] =
+    const [{ data: newProductsRows, error: newErr }, { data: soldProductsRows, error: soldErr }] =
       await Promise.all([
         supabase
           .from('products')
@@ -41,6 +42,8 @@ async function handle(req: Request) {
 
     if (newErr) throw newErr
     if (soldErr) throw soldErr
+    const newProducts = visible(newProductsRows)
+    const soldProducts = visible(soldProductsRows)
 
     // Products on sale right now (live campaigns) go into the newsletter too.
     const sales = await loadLiveSaleItems(supabase, new Date())

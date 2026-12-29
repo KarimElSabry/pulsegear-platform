@@ -1,5 +1,6 @@
 // src/app/deals/page.tsx
 
+import { visible } from '@/lib/visible'
 import Link from 'next/link'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import ProductCard from '@/components/product/ProductCard'
@@ -20,7 +21,7 @@ export default async function DealsPage() {
     // ✅ Removed status filter — shows all deals including sold ones
     .order('created_at', { ascending: false })
 
-  const deals: Product[] = sortUnsoldFirst((data ?? []) as Product[])
+  const deals: Product[] = sortUnsoldFirst(visible(data) as Product[])
   // campaigns that are live now (page refreshes every minute); none if the campaign tables are not set up
   const campaigns = await loadLiveCampaigns(supabase, new Date()).catch(() => [])
 

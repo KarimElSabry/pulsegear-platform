@@ -51,7 +51,7 @@ async function numbers(): Promise<{ available: number; sold: number; viaClients:
     ])
     if (a.error || s.error) return null
     // a pool of real sold client watches with a public photo; each visitor sees a different few (see SoldExamples)
-    const { data: rows } = await db.from('products').select('id, title, images:product_images(image_url, is_primary, display_order)').eq('status', 'sold').eq('client_listing', true).order('sold_at', { ascending: false, nullsFirst: false }).limit(16)
+    const { data: rows } = await db.from('products').select('*, images:product_images(image_url, is_primary, display_order)').eq('status', 'sold').eq('client_listing', true).order('sold_at', { ascending: false, nullsFirst: false }).limit(16)
     const examples: SoldExample[] = ((rows as { id: number; title: string; images: { image_url: string; is_primary: boolean; display_order: number }[] | null }[] | null) ?? []).flatMap((r) => {
       const img = [...(r.images ?? [])].sort((x, y) => Number(y.is_primary) - Number(x.is_primary) || x.display_order - y.display_order)[0]
       return img?.image_url ? [{ id: Number(r.id), title: r.title, image: img.image_url }] : []
