@@ -72,7 +72,7 @@ export default function CategoryTiles({ tiles }: { tiles: CategoryTile[] }) {
           <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/40 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
             <div>
-              <h3 className="text-xl font-black uppercase leading-none text-white md:text-2xl">{t.label}</h3>
+              <h3 className="text-xl font-black leading-none text-white md:text-2xl">{t.label}</h3>
               <p className="mt-1 text-xs text-muted-strong">
                 {t.sub} · {t.count} available
               </p>

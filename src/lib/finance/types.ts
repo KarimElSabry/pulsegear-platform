@@ -26,7 +26,7 @@ export const COST_CATEGORIES: CostCategory[] = [
 ]
 
 export type ExpenseCategory =
-  | 'rent' | 'salaries' | 'software' | 'tools' | 'accounting' | 'transport' | 'other'
+  | 'rent' | 'salaries' | 'software' | 'tools' | 'accounting' | 'transport' | 'other' | 'payment_fees'
   | 'tax' | 'interest'
 
 /** Categories below the operating-profit line. */

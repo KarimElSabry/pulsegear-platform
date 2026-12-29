@@ -25,7 +25,7 @@ export default function SectionHeading({
     >
       <div className={`flex flex-col gap-2 ${center ? 'items-center' : ''}`}>
         {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-        <h2 className="text-3xl font-black uppercase leading-[1.05] tracking-tight text-white md:text-4xl">
+        <h2 className="text-3xl font-black leading-[1.05] tracking-tight text-white md:text-4xl">
           {title}
         </h2>
         {sub && <p className="max-w-xl text-sm leading-relaxed text-muted md:text-base">{sub}</p>}
@@ -33,10 +33,9 @@ export default function SectionHeading({
       {action && (
         <Link
           href={action.href}
-          className="group inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-strong transition-colors hover:text-white"
+          className="text-sm font-semibold text-muted-strong underline decoration-line-strong underline-offset-4 transition-colors hover:text-white hover:decoration-white"
         >
           {action.label}
-          <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
         </Link>
       )}
     </div>

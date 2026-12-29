@@ -12,18 +12,28 @@ export type AgentInput = { id: string; firstName: string; igUsername: string; te
 export type AgentOutput = { reply: string; handover: boolean; customerText: string }
 export type AgentDeps = {
   /** one call to the model; returns its raw text, or null when it failed */
-  callModel: (system: string, user: string) => Promise<string | null>
+  callModel: (system: string, user: string, msLeft: number) => Promise<string | null>
   track: (order: string, last4: string) => Promise<TrackResult>
   notify: (html: string) => Promise<unknown>
   system: string
   dailyLimit: number
+  /** ManyChat gives up after about 10 seconds: everything (voice note + model) must fit in this many milliseconds */
+  budgetMs?: number
   now?: () => Date
   transcribe?: Parameters<typeof resolveCustomerText>[2]
 }
 
 type Parsed = { reply: string; lead: string; handover: boolean; reason: string; product: string; budget: string; summary: string }
-const HOLD_HOURS = 24
-const MEMORY_CHARS = 1500
+// After a handover ManyChat adds the tag "human" and stops calling this site, so the agent is silent until the owner removes the tag.
+// A message that still arrives within these minutes means the tag was NOT added (ManyChat flow problem): the agent keeps quiet and warns the owner.
+// A message after that means the owner removed the tag: the chat is released and the agent answers again.
+// shortcut: the site cannot see the tag itself, so "released" is guessed from time; if you ever remove the tag within 5 minutes, the customer gets one more "the team will reply" line.
+const TAG_GRACE_MINUTES = 5
+const RELEASED = '[The team took over after the last handover and has now given this chat back. That request is handled: continue normally.]'
+/** The name is given to the model only when it is safe to use: plain letters, 2 to 20 of them (no emojis, symbols or usernames). */
+export const usableName = (n: string) => (/^\p{L}{2,20}$/u.test(n.trim()) ? n.trim() : '')
+// about 10 turns: enough that the agent does not ask again for the sport or budget the customer already gave
+const MEMORY_CHARS = 4000
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!))
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
 const arabic = (t: string) => /[\u0600-\u06FF]/.test(t)
@@ -36,12 +46,15 @@ export function parseModelAnswer(raw: string | null): Parsed | null {
   try {
     const j = JSON.parse(raw.slice(a, b + 1)) as Record<string, unknown>
     const reply = cut(j.reply, 900)
-    if (!reply || typeof j.handover !== 'boolean') return null
-    return { reply, handover: j.handover, lead: ['HOT', 'WARM', 'COLD'].includes(String(j.lead)) ? String(j.lead) : 'COLD', reason: cut(j.reason, 60), product: cut(j.product, 200), budget: cut(j.budget, 100), summary: cut(j.summary, 400) }
+    if (!reply) return null
+    // models differ: true, "true" and 1 all mean a handover; anything else does not
+    const handover = j.handover === true || j.handover === 1 || String(j.handover).toLowerCase() === 'true'
+    return { reply, handover, lead: ['HOT', 'WARM', 'COLD'].includes(String(j.lead)) ? String(j.lead) : 'COLD', reason: cut(j.reason, 60), product: cut(j.product, 200), budget: cut(j.budget, 100), summary: cut(j.summary, 400) }
   } catch { return null }
 }
 
 export async function runAgent(db: SupabaseClient, input: AgentInput, deps: AgentDeps): Promise<AgentOutput> {
+  const started = Date.now()
   const now = deps.now ? deps.now() : new Date()
   const { plain, shown, voice } = await resolveCustomerText(input.text, '', deps.transcribe)
   const who = `${esc(input.firstName)} · instagram.com/${esc(input.igUsername)}`
@@ -51,44 +64,51 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
   const { data: mem } = await db.from('agent_memory').select('history, handed_over_until').eq('chat_key', input.id).maybeSingle()
   const memory = mem as { history: string; handed_over_until: string | null } | null
 
-  // With the team already: no model call, one short reassurance, and the owner is pinged again.
+  // Handed over a moment ago and a message still reached us: ManyChat did not add the "human" tag. No model call; handover again so ManyChat retries the tag.
   if (memory?.handed_over_until && new Date(memory.handed_over_until) > now) {
     const reply = arabic(shown) || !shown ? 'الفريق هيرد عليك هنا في أقرب وقت 🙏' : 'The team will reply here shortly 🙏'
     await log({ handover: true, reply, reason: 'still with team' })
-    await deps.notify(`💬 <b>Customer wrote again (waiting for you)</b>\n${who}\n"${esc(shown.slice(0, 200))}"`)
+    await deps.notify(`⚠️ <b>The "human" tag was not added in ManyChat</b>\n${who} wrote again right after a handover.\nCheck the flow: condition "handover is 1" → Add Tag human.\n"${esc(shown.slice(0, 200))}"`)
     return { reply, handover: true, customerText: shown }
   }
+  // Handed over earlier and a message reaches us now: the owner removed the tag, so the chat is released.
+  const past = memory?.handed_over_until ? `${memory.history} ${RELEASED}` : memory?.history ?? ''
 
   // Spending guard: at most dailyLimit messages a day reach the model (protects the Anthropic bill).
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString()
   const { data: today } = await db.from('agent_leads').select('id').gte('created_at', dayStart).limit(deps.dailyLimit + 1)
   if (((today as unknown[]) ?? []).length >= deps.dailyLimit) {
     const reply = 'الفريق هيرد عليك هنا في أقرب وقت 🙏'
-    await log({ handover: true, reply, reason: 'daily limit' })
+    await log({ handover: false, reply, reason: 'daily limit' })
     await deps.notify(`⚠️ <b>Agent daily limit reached</b>\n${who}\nRaise AGENT_DAILY_LIMIT in Vercel if this is expected.`)
-    return { reply, handover: true, customerText: shown }
+    return { reply, handover: false, customerText: shown } // not a handover: ManyChat would tag the chat "human" and silence the agent for good
   }
 
   const ctx = await buildBotContext(db, plain, deps.track)
   const { data: ans } = await db.from('agent_answers').select('question, answer').eq('active', true).limit(60)
   const approved = ((ans as { question: string; answer: string }[]) ?? []).map((a) => `Q: ${a.question}\nA: ${a.answer}`).join('\n')
   const user = [
-    `Customer name: <${input.firstName}>`, `History: ${memory?.history ?? ''}`, `Catalog:\n${ctx.catalog}`, `ProductUrl: ${ctx.productUrl}`, `MarketplaceUrl: ${ctx.marketplaceUrl}`, `SellUrl: ${ctx.sellUrl}`,
+    `Customer name: ${past ? '(do not use a name)' : usableName(input.firstName) || '(do not use a name)'}`, `History: ${past}`, `Catalog:\n${ctx.catalog}`, `ProductUrl: ${ctx.productUrl}`, `MarketplaceUrl: ${ctx.marketplaceUrl}`, `SellUrl: ${ctx.sellUrl}`,
     `Campaigns: ${JSON.stringify(ctx.campaigns)}`, `Matches: ${JSON.stringify(ctx.matches)}`, `Tracking: ${JSON.stringify(ctx.tracking)}`,
     `Approved answers:\n${approved}`, `Customer message: ${shown}`,
   ].join('\n')
 
-  const parsed = parseModelAnswer(await deps.callModel(deps.system, user))
-  if (!parsed) { // the model failed or answered badly: the customer is told the team will reply, and the owner is pinged (no 24 hour lock: it may be a one-off)
-    const reply = arabic(shown) || !shown ? 'حصلت مشكلة بسيطة عندنا، الفريق هيرد عليك هنا في أقرب وقت 🙏' : 'Small hiccup on our side, the team will reply here shortly 🙏'
-    await log({ handover: true, reply, reason: 'agent error' })
-    await deps.notify(`⚠️ <b>Agent could not answer</b>\n${who}\n"${esc(shown.slice(0, 200))}"`)
-    return { reply, handover: true, customerText: shown }
+  const parsed = parseModelAnswer(await deps.callModel(deps.system, user, (deps.budgetMs ?? 8500) - (Date.now() - started)))
+  if (!parsed) { // the model failed or answered badly: usually a one-off, so the customer is asked to send it again and the owner is pinged.
+    // Not a handover: that would tag the chat "human" in ManyChat and one slow answer would silence the agent for this customer for good.
+    const reply = arabic(shown) || !shown ? 'معلش، حصلت مشكلة بسيطة عندنا. ممكن تبعت رسالتك تاني؟ 🙏' : 'Sorry, small hiccup on our side. Could you send that again? 🙏'
+    await log({ handover: false, reply, reason: 'agent error' })
+    await deps.notify(`⚠️ <b>Agent could not answer</b> (the customer was asked to send it again)\n${who}\n"${esc(shown.slice(0, 200))}"`)
+    return { reply, handover: false, customerText: shown }
   }
 
-  const history = `${memory?.history ?? ''} Customer: ${shown} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)
-  await db.from('agent_memory').upsert({ chat_key: input.id, history, handed_over_until: parsed.handover ? new Date(now.getTime() + HOLD_HOURS * 3_600_000).toISOString() : null, updated_at: now.toISOString() }, { onConflict: 'chat_key' })
+  const history = `${past} Customer: ${shown} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)
+  await db.from('agent_memory').upsert({ chat_key: input.id, history, handed_over_until: parsed.handover ? new Date(now.getTime() + TAG_GRACE_MINUTES * 60_000).toISOString() : null, updated_at: now.toISOString() }, { onConflict: 'chat_key' })
   await log(parsed)
-  if (parsed.handover) await deps.notify(`🔔 <b>Human needed</b>\n${who}\n${esc(parsed.reason)} | ${esc(parsed.summary)}`)
+  if (parsed.handover) await deps.notify([
+    `🔔 <b>Human needed: ${esc(parsed.reason || 'handover')}</b> (${esc(parsed.lead)})`, who,
+    parsed.product && `Product: ${esc(parsed.product)}`, parsed.budget && `Budget: ${esc(parsed.budget)}`,
+    esc(parsed.summary), `Customer wrote: "${esc(shown.slice(0, 300))}"`, `We answered: "${esc(parsed.reply.slice(0, 300))}"`,
+  ].filter(Boolean).join('\n'))
   return { reply: parsed.reply, handover: parsed.handover, customerText: shown }
 }

@@ -39,7 +39,7 @@ export default function ValueProps() {
           <span className="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-surface-3 text-brand-soft transition-colors group-hover:bg-brand group-hover:text-white">
             {item.icon}
           </span>
-          <h3 className="text-lg font-black uppercase tracking-tight text-white">{item.title}</h3>
+          <h3 className="text-lg font-black tracking-tight text-white">{item.title}</h3>
           <p className="text-sm leading-relaxed text-muted">{item.desc}</p>
         </div>
       ))}

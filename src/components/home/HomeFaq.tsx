@@ -16,8 +16,8 @@ export default function HomeFaq() {
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-black uppercase text-white">Quick answers</h3>
-          <Link href="/faq" className="text-xs font-semibold uppercase tracking-wide text-brand-soft hover:text-white">
+          <h3 className="text-lg font-black text-white">Quick answers</h3>
+          <Link href="/faq" className="text-xs font-semibold text-brand-soft hover:text-white">
             All FAQs
           </Link>
         </div>
@@ -36,7 +36,7 @@ export default function HomeFaq() {
         </div>
       </div>
       <div className="card p-6 md:p-8">
-        <h3 className="mb-6 text-lg font-black uppercase text-white">Send us a message</h3>
+        <h3 className="mb-6 text-lg font-black text-white">Send us a message</h3>
         <ContactForm />
       </div>
     </div>

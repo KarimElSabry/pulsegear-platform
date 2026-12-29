@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import type { Product } from '@/types/product'
 
+import SplitReveal from '@/components/home/SplitReveal'
 import HeroVideo from '@/components/home/HeroVideo'
 import StatsStrip, { type Stats } from '@/components/home/StatsStrip'
 import BrandMarquee from '@/components/home/BrandMarquee'
@@ -157,9 +158,7 @@ export default async function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-brand/10 to-transparent" />
         <div className="container-x relative flex flex-col items-center gap-6 text-center">
           <span className="eyebrow">Can&apos;t find it?</span>
-          <h2 className="max-w-3xl text-4xl font-black uppercase leading-[0.95] tracking-tight text-white md:text-6xl">
-            Tell us what you want. <span className="text-brand-soft">We source it.</span>
-          </h2>
+          <SplitReveal className="max-w-3xl text-balance text-4xl font-black leading-[1.05] tracking-tight text-white md:text-6xl">Tell us what you want. We source it.</SplitReveal>
           <p className="max-w-xl text-muted-strong">
             Send the model you are after and your budget. We find it, quote it, and deliver it.
           </p>
@@ -197,7 +196,7 @@ export default async function HomePage() {
         <div className="container-x flex flex-col items-start justify-between gap-6 py-12 md:flex-row md:items-center">
           <div>
             <span className="eyebrow">Sold archive</span>
-            <h2 className="mt-2 text-2xl font-black uppercase tracking-tight text-white md:text-3xl">
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-white md:text-3xl">
               See what other runners took home
             </h2>
           </div>

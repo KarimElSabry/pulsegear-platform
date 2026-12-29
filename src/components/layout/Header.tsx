@@ -15,7 +15,7 @@ import { menuLabel } from '@/lib/campaign-summary'
 const navLinks = [
   { label: 'Products', href: '/products' },
   { label: 'Brands', href: '/brands' },
-  { label: 'HOT DEALS 🔥', href: '/deals', highlight: true },
+  { label: 'Hot deals', href: '/deals', highlight: true },
   { label: 'Blog', href: '/blog' },
   { label: 'Request', href: '/request-product' },
   { label: 'Marketplace', href: '/marketplace' },

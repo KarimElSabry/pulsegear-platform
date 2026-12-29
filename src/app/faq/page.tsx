@@ -1,5 +1,10 @@
 // app/faq/page.tsx
 
+import { EASYKASH_LIVE, PAYMENT_METHODS } from '@/lib/payments-display'
+
+// Online payment answers change by themselves when NEXT_PUBLIC_EASYKASH=on is set (see src/lib/payments-display.ts).
+const METHODS = PAYMENT_METHODS.join(', ')
+
 const conditions = [
   {
     label: "New",
@@ -435,6 +440,46 @@ If the issue appears to be extraordinary or significantly different from what wa
 لو المشكلة كانت استثنائية أو مختلفة بشكل كبير عن المعلومات اللي تم توضيحها قبل الشراء، هنراجع الحالة بشكل منفصل.`,
       },
       {
+        q: "Can I return or exchange a new product?",
+        arQ: "ينفع أرجّع أو أستبدل منتج جديد؟",
+        type: "text",
+        a: `The return and exchange terms for a new product are confirmed with you before you confirm your order, because they depend on the product and where it is sourced from.
+
+Please ask us about them before ordering. We will not ask you to pay until the terms are clear to you.`,
+        arA: `شروط الاسترجاع والاستبدال للمنتج الجديد بنأكدها معاك قبل ما تأكد طلبك، لأنها بتعتمد على المنتج ومصدر شرائه.
+
+اسألنا عنها قبل الطلب، ومش هنطلب منك أي دفع غير لما الشروط تكون واضحة ليك.`,
+      },
+      {
+        q: "What if my order arrives damaged, faulty or different from what I ordered?",
+        arQ: "أعمل إيه لو الطلب وصل تالف أو فيه عيب أو مختلف عن اللي طلبته؟",
+        type: "text",
+        a: `Contact us as soon as possible with photos and a short description, and do not sign the delivery confirmation.
+
+We will review the case with you and agree the solution.`,
+        arA: `كلمنا في أسرع وقت وابعت صور ووصف مختصر للمشكلة، ومتوقّعش على تأكيد الاستلام.
+
+هنراجع الحالة معاك ونتفق على الحل.`,
+      },
+      {
+        q: "If a return is accepted, how do I get my money back?",
+        arQ: "لو الاسترجاع اتوافق عليه، هاخد فلوسي إزاي؟",
+        type: "text",
+        a: `The refund method is agreed with our team for each case.`,
+        arA: `طريقة رد المبلغ بنتفق عليها مع الفريق حسب كل حالة.`,
+      },
+      {
+        q: "How do I confirm that I received my order?",
+        arQ: "إزاي أأكد إني استلمت الطلب؟",
+        type: "text",
+        a: `After delivery we send you a private link, by email or in a message from our team. It shows the items of your order. Type your full name, sign on the screen and confirm.
+
+Sign only once the product is in your hands. We keep your name, signature, the date and time as proof of delivery. If something is wrong with the order, do not sign; message us instead.`,
+        arA: `بعد التوصيل بنبعتلك لينك خاص، على الإيميل أو في رسالة من الفريق، وفيه المنتجات اللي طلبتها. اكتب اسمك بالكامل، وقّع على الشاشة، وأكّد.
+
+وقّع بس بعد ما المنتج يبقى في إيدك. بنحتفظ باسمك وتوقيعك والتاريخ والوقت كإثبات للاستلام. ولو في أي مشكلة في الطلب، متوقّعش وكلمنا.`,
+      },
+      {
         q: "Do new products have a manufacturer's warranty?",
         arQ: "المنتجات الجديدة بيكون عليها ضمان من الشركة المصنعة؟",
         type: "text",
@@ -474,6 +519,17 @@ For new products purchased from retailers such as Garmin or Polar, we keep purch
         arA: `ممكن الشركة المصنعة أو الـ Retailer يطلبوا الفاتورة الأصلية عند تقديم طلب ضمان.
 
 بالنسبة للمنتجات الجديدة اللي بنشتريها من Retailers زي Garmin أو Polar، بنحتفظ بمستندات الشراء كل ما يكون ده ممكن، ونقدر نوفر لك نسخة لما تكون متاحة.`,
+      },
+      {
+        q: "Do I get the purchase receipt with a new product?",
+        arQ: "هل بستلم فاتورة الشراء مع المنتج الجديد؟",
+        type: "text",
+        a: `For new products we try to provide a copy of the original purchase receipt, which can help with a manufacturer warranty claim.
+
+Our own private details on it, such as our address and the purchase price, are hidden. If the receipt matters to you, ask us before ordering and we will confirm whether it is available for that product.`,
+        arA: `في المنتجات الجديدة بنحاول نوفر نسخة من فاتورة الشراء الأصلية، وده ممكن يفيد في مطالبات ضمان الشركة المصنعة.
+
+بياناتنا الخاصة اللي عليها، زي عنواننا وسعر الشراء، بتكون متغطية. لو الفاتورة مهمة ليك، اسألنا قبل الطلب وهنأكدلك لو متاحة للمنتج ده.`,
       },
       {
         q: "Does Pulse Gear provide its own warranty?",
@@ -531,23 +587,52 @@ Warranty coverage does not automatically mean that a product can be returned to 
         q: "How do I pay?",
         arQ: "إزاي أدفع؟",
         type: "text",
-        a: `Payment is split into two parts:
+        a: EASYKASH_LIVE ? `You can choose one of two ways:
+
+• Pay in full online through our payment partner EasyKash (${METHODS}). The button appears on your order page as soon as we confirm your items are available.
+• Or pay 50% upfront by Instapay or bank transfer, and 50% in cash on delivery.` : `Payment is split into two parts:
 
 • 50% upfront before we ship the product; via Instapay or bank transfer
 • 50% cash on delivery when the product arrives to you`,
-        arA: `الدفع بيتقسم لجزئين:
+        arA: EASYKASH_LIVE ? `تقدر تختار طريقة من اتنين:
+
+• تدفع المبلغ كامل أونلاين عن طريق شريك الدفع EasyKash (كروت بنكية، محافظ إلكترونية، فوري وأمان، وأنظمة تقسيط). زر الدفع بيظهر في صفحة طلبك أول ما نأكد إن المنتجات متاحة.
+• أو تدفع 50% مقدم عن طريق Instapay أو تحويل بنكي، و50% كاش عند الاستلام.` : `الدفع بيتقسم لجزئين:
 
 • 50% مقدم قبل شحن المنتج عن طريق Instapay أو تحويل بنكي
 • 50% كاش عند استلام المنتج`,
       },
       {
+        q: "Can I pay by card, wallet or in instalments?",
+        arQ: "ينفع أدفع بالكارت أو المحفظة أو بالتقسيط؟",
+        type: "text",
+        a: EASYKASH_LIVE ? `Yes. We added EasyKash to our payment system, so you can now pay online with: ${METHODS}.
+
+Online payment is for the full amount of the order. After you place your order we confirm that the items are available, then the "Pay online" button appears on your order page and we email you the link. The payment page itself is run by EasyKash; we never see or store your card details.
+
+Online payment is available for Pulse Gear's own products only. Items listed by clients in the Marketplace are not paid online.
+
+Instalment plans are offered by the instalment providers and banks, under their own terms.` : `Not yet. We are setting up online payment (bank cards, mobile wallets, Fawry and instalment plans) through the payment gateway EasyKash, and we will announce it as soon as it is live.
+
+Until then, payment is 50% upfront by Instapay or bank transfer and 50% cash on delivery.`,
+        arA: EASYKASH_LIVE ? `أيوه. ضفنا EasyKash لنظام الدفع عندنا، وتقدر دلوقتي تدفع أونلاين بالكروت البنكية، المحافظ الإلكترونية، فوري وأمان، وأنظمة التقسيط.
+
+الدفع الأونلاين بيكون لمبلغ الطلب كامل. بعد ما تعمل طلبك بنأكد إن المنتجات متاحة، وبعدها زر "Pay online" بيظهر في صفحة طلبك وبنبعتلك اللينك على الإيميل. صفحة الدفع نفسها تبع EasyKash، وإحنا مش بنشوف ولا بنحفظ بيانات الكارت.
+
+الدفع الأونلاين متاح لمنتجات Pulse Gear بس. المنتجات المعروضة من العملاء في الـ Marketplace مش بتتدفع أونلاين.
+
+أنظمة التقسيط بتقدمها شركات التقسيط والبنوك بشروطها.` : `لسه مش متاح. بنجهّز الدفع الإلكتروني (الكروت البنكية، المحافظ الإلكترونية، فوري، والتقسيط) عن طريق بوابة الدفع EasyKash، وهنعلن أول ما يتفعّل.
+
+لحد وقتها، الدفع 50% مقدم عن طريق Instapay أو تحويل بنكي و50% كاش عند الاستلام.`,
+      },
+      {
         q: "Do I pay before you purchase the product?",
         arQ: "هل بدفع قبل ما تشتروا المنتج؟",
         type: "text",
-        a: `Yes, a 50% deposit is required before we proceed with shipping.
+        a: `Yes, ${EASYKASH_LIVE ? 'either a 50% deposit or the full amount paid online' : 'a 50% deposit'} is required before we proceed with shipping.
 
 We will walk you through the full payment process after confirming your order.`,
-        arA: `أيوه، بيكون فيه مقدم 50% قبل ما نبدأ عملية الشحن.
+        arA: `أيوه، بيكون فيه ${EASYKASH_LIVE ? 'مقدم 50% أو دفع المبلغ كامل أونلاين' : 'مقدم 50%'} قبل ما نبدأ عملية الشحن.
 
 هنوضح لك خطوات الدفع كاملة بعد تأكيد طلبك.`,
       },

@@ -19,7 +19,9 @@ describe('parseModelAnswer', () => {
   it('reads JSON wrapped in text, rejects junk', () => {
     expect(parseModelAnswer('ok ' + good + ' bye')?.reply).toBe('أهلاً')
     expect(parseModelAnswer('no json')).toBeNull()
-    expect(parseModelAnswer('{"reply":"x"}')).toBeNull()
+    expect(parseModelAnswer('{"reply":"x"}')?.handover).toBe(false) // a missing handover is not a handover
+    expect(parseModelAnswer('{"reply":"x","handover":"TRUE"}')?.handover).toBe(true)
+    expect(parseModelAnswer('{"handover":true}')).toBeNull()
     expect(parseModelAnswer(null)).toBeNull()
   })
 })
@@ -37,15 +39,34 @@ describe('runAgent', () => {
     const s = setup(async () => JSON.stringify({ reply: 'تمام', lead: 'HOT', handover: true, reason: 'price objection', product: '', budget: '', summary: 'غالي' }))
     expect((await runAgent(s.db, input, s.deps)).handover).toBe(true)
     expect(s.notify).toHaveBeenCalledTimes(1)
+    expect(String(s.notify.mock.calls[0])).toContain('price objection')
     const again = await runAgent(s.db, { ...input, text: 'hello?' }, s.deps)
     expect(s.callModel).toHaveBeenCalledTimes(1)
     expect(again.handover).toBe(true)
     expect(s.notify).toHaveBeenCalledTimes(2)
   })
-  it('model failure: fallback, alert, and no lock', async () => {
+  it('after the grace minutes a new message means the owner removed the tag: the agent answers again and is told the chat was given back', async () => {
+    let t = new Date('2026-12-29T10:00:00Z')
+    const seen: string[] = []
+    let answer = JSON.stringify({ reply: 'تمام', lead: 'HOT', handover: 'true', reason: 'payment', product: '', budget: '', summary: 's' }) // "true" as text also counts
+    const s = setup(async (_sys, user) => { seen.push(user); return answer }, { now: () => t })
+    expect((await runAgent(s.db, input, s.deps)).handover).toBe(true)
+    expect(seen[0]).toContain('Customer name: Sara')
+    t = new Date('2026-12-29T10:06:00Z'); answer = good
+    const out = await runAgent(s.db, { ...input, text: 'thanks' }, s.deps)
+    expect(out.handover).toBe(false)
+    expect(seen[1]).toContain('given this chat back'); expect(seen[1]).toContain('(do not use a name)')
+  })
+  it('never gives the model a name with emojis or symbols', async () => {
+    const seen: string[] = []
+    const s = setup(async (_sys, user) => { seen.push(user); return good })
+    await runAgent(s.db, { ...input, firstName: 'Mo🌪️' }, s.deps)
+    expect(seen[0]).toContain('(do not use a name)')
+  })
+  it('model failure: asks to send again, alerts the owner, and is NOT a handover (ManyChat would silence the chat for good)', async () => {
     const s = setup(async () => null)
     const out = await runAgent(s.db, input, s.deps)
-    expect(out.handover).toBe(true)
+    expect(out.handover).toBe(false)
     expect(s.notify).toHaveBeenCalledTimes(1)
     expect(await rows(s.db, 'agent_memory')).toHaveLength(0)
   })
@@ -55,6 +76,6 @@ describe('runAgent', () => {
     await runAgent(s.db, { ...input, id: 'b' }, s.deps)
     const out = await runAgent(s.db, { ...input, id: 'c' }, s.deps)
     expect(s.callModel).toHaveBeenCalledTimes(2)
-    expect(out.handover).toBe(true)
+    expect(out.handover).toBe(false)
   })
 })

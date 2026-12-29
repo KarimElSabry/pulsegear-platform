@@ -5,8 +5,8 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowIcon } from './SectionHeading'
 import HeroMedia from './HeroMedia'
+import HeroScroll from './HeroScroll'
 import { HERO_CLIPS } from '@/content/hero-videos'
 import { HERO_SLIDES } from '@/content/hero-slides'
 
@@ -22,41 +22,30 @@ export default function HeroVideo() {
       className="relative isolate flex min-h-[92svh] items-end overflow-hidden bg-surface-0"
       aria-labelledby="hero-title"
     >
-      {/* Poster is the LCP element: always rendered, preloaded. */}
-      <Image
-        src="/hero/poster.webp"
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover object-center"
-      />
+      <div data-hero-media className="absolute inset-0 will-change-transform">
+        {/* Poster is the LCP element: always rendered, preloaded. */}
+        <Image
+          src="/hero/poster.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
 
-      {/* Desktop: random crossfading clips (src/content/hero-videos.ts). Phones/slow: pictures (src/content/hero-slides.ts). */}
-      <HeroMedia clips={HERO_CLIPS} slides={HERO_SLIDES} />
+        {/* Desktop: random crossfading clips (src/content/hero-videos.ts). Phones/slow: pictures (src/content/hero-slides.ts). */}
+        <HeroMedia clips={HERO_CLIPS} slides={HERO_SLIDES} />
+      </div>
 
       {/* Scrims: keep text readable on any frame of the video */}
       <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/70 to-surface-0/20" />
       <div className="absolute inset-0 bg-gradient-to-r from-surface-0/80 via-surface-0/30 to-transparent" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-surface-0 to-transparent" />
 
-      <div className="container-x relative z-10 pb-20 pt-40 md:pb-28">
-        <div className="max-w-3xl animate-fade-up">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-muted-strong backdrop-blur">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-brand-soft animate-pulse-ring" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-soft" />
-            </span>
-            Egypt&apos;s running gear platform
-          </span>
-
-          <h1
-            id="hero-title"
-            className="mt-6 text-5xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-8xl"
-          >
-            Train smarter.
-            <br />
-            <span className="text-brand-soft">Perform better.</span>
+      <div data-hero-text className="container-x relative z-10 pb-16 pt-40 md:pb-20">
+        <div className="hero-reveal max-w-3xl">
+          <h1 id="hero-title" className="text-balance text-5xl font-black leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            Running watches from Europe, delivered in Egypt.
           </h1>
 
           <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-strong md:text-lg">
@@ -65,32 +54,22 @@ export default function HeroVideo() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/products" className="btn-primary">
-              Browse products
-              <ArrowIcon />
-            </Link>
-            <Link href="/request-product" className="btn-ghost">
-              Request a product
-            </Link>
+            <Link href="/products" className="btn-primary">Browse products</Link>
+            <Link href="/request-product" className="btn-ghost">Request a product</Link>
           </div>
+
+          {/* The three facts as plain lines: no card, no capitals */}
+          <dl className="mt-12 grid max-w-3xl grid-cols-1 gap-y-4 border-t border-line-strong pt-6 sm:grid-cols-3 sm:gap-x-8">
+            {TRUST.map((t) => (
+              <div key={t.label}>
+                <dt className="text-sm font-semibold text-white">{t.label}</dt>
+                <dd className="mt-1 text-sm text-muted">{t.sub}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-
-        {/* Trust row */}
-        <dl className="mt-14 grid max-w-4xl grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line backdrop-blur sm:grid-cols-3">
-          {TRUST.map((t) => (
-            <div key={t.label} className="bg-surface-0/70 px-5 py-4">
-              <dt className="text-sm font-bold uppercase tracking-wide text-white">{t.label}</dt>
-              <dd className="mt-1 text-xs text-muted sm:whitespace-nowrap">{t.sub}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
-
-      {/* Scroll hint */}
-      <div className="pointer-events-none absolute bottom-6 right-6 hidden items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-muted md:flex">
-        Scroll
-        <span className="h-10 w-px bg-gradient-to-b from-muted to-transparent" />
-      </div>
+      <HeroScroll />
     </section>
   )
 }

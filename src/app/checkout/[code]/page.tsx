@@ -13,13 +13,17 @@ import CancelMyOrder from '@/components/cart/CancelMyOrder'
 import PaymentOptions from '@/components/cart/PaymentOptions'
 import { customerReceiptStatus } from '@/lib/receipt-service'
 import { depositFor } from '@/lib/payment-details'
+import PayOnline from '@/components/cart/PayOnline'
+import { easykashReady } from '@/lib/easykash'
+import { hasClientItem, paidOnline, settleByInquiry } from '@/lib/online-payment-service'
+import { sendTelegramMessage } from '@/lib/telegram'
 
 export const metadata: Metadata = { title: 'Your order | Pulse Gear Egypt', robots: { index: false } }
 export const dynamic = 'force-dynamic'
 
-export default async function CheckoutOrderPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string }> }) {
+export default async function CheckoutOrderPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string; pay?: string }> }) {
   const { code: rawCode } = await params
-  const { t } = await searchParams
+  const { t, pay } = await searchParams
   const code = normalizeOrderCode(rawCode)
   if (!code) return <Shell><Missing /></Shell>
   if (!t) return <Shell><TokenFinder code={code} /></Shell>
@@ -37,6 +41,11 @@ export default async function CheckoutOrderPage({ params, searchParams }: { para
   const waiting = receipts.some((r) => r.status === 'submitted')
   const lastRejected = !paid && !waiting ? receipts.filter((r) => r.status === 'rejected').at(-1) : undefined
   const deposit = depositFor(order.total_egp)
+  // Online payment (EasyKash): offered once you approved the order. Coming back from the payment page, we ask EasyKash ourselves in case their confirmation is late.
+  const online = easykashReady()
+  if (online && pay === 'back' && order.status === 'approved') await settleByInquiry(db, order.id, { notify: sendTelegramMessage }).catch(() => null)
+  const paidFull = online ? await paidOnline(db, order.id) : false
+  const ownItems = online && order.status === 'approved' ? !(await hasClientItem(db, order.id)) : true // client listings are never paid online
 
   return (
     <Shell>
@@ -68,11 +77,15 @@ export default async function CheckoutOrderPage({ params, searchParams }: { para
         </Box>
       )}
 
+      {paidFull && <Box tone="green"><b>Paid in full online. Thank you!</b> Nothing is due on delivery. We will reach out to you to arrange the delivery.</Box>}
+      {online && pay === 'back' && !paidFull && <Box tone="amber">We have not received a payment confirmation yet. If you just paid, it can take a few minutes: reload this page. With Fawry or Aman, it appears after you pay the voucher at the shop.</Box>}
+      {online && order.status === 'pending' && !paid && !waiting && <Box tone="green">Prefer to pay online in full (card, wallet, Fawry, instalments)? The button appears on this page as soon as we confirm your items are available. Online payment is for Pulse Gear's own items only, not for items listed by clients.</Box>}
+      {online && order.status === 'approved' && !paid && !waiting && !paidFull && ownItems && <PayOnline code={order.code} token={t} total={order.total_egp} />}
       {paid && <Box tone="green"><b>Deposit received. Thank you!</b> We will reach out to you to arrange the delivery. Delivery takes about 1 to 2 weeks.</Box>}
       {waiting && <Box tone="green"><b>We received your receipt</b> and are checking it. Once your payment is confirmed, we will reach out to you to arrange the delivery. Delivery takes about 1 to 2 weeks. You do not need to do anything else.</Box>}
       {lastRejected && <Box tone="red">We could not match your receipt to a payment{lastRejected.note ? `: ${lastRejected.note}` : '.'} Please send a new receipt below or message us.</Box>}
 
-      {(order.status === 'pending' || order.status === 'approved') && !paid && !waiting && (
+      {(order.status === 'pending' || order.status === 'approved') && !paid && !waiting && !paidFull && (
         <PaymentOptions code={order.code} token={t} total={order.total_egp} deposit={deposit} phone={order.phone} />
       )}
 

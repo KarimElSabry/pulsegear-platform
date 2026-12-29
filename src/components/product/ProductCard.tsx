@@ -72,7 +72,7 @@ export default function ProductCard({ product }: Props) {
           {/* ✅ SOLD Overlay Badge */}
           {product.status === 'sold' && (
             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-              <span className="bg-red-600 text-white text-sm font-black px-4 py-2 rounded-full tracking-widest uppercase">
+              <span className="bg-red-600 text-white text-sm font-black px-4 py-2 rounded-full">
                 SOLD OUT
               </span>
             </div>
@@ -81,7 +81,7 @@ export default function ProductCard({ product }: Props) {
           {/* 🟡 RESERVED Overlay Badge */}
           {product.status === 'reserved' && (
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-              <span className="bg-yellow-500 text-black text-sm font-black px-4 py-2 rounded-full tracking-widest uppercase shadow-lg">
+              <span className="bg-yellow-500 text-black text-sm font-black px-4 py-2 rounded-full shadow-lg">
                 🔒 RESERVED
               </span>
             </div>
@@ -140,7 +140,7 @@ export default function ProductCard({ product }: Props) {
 
           {/* Brand + Condition */}
           <div className="flex items-center justify-between">
-            <span className="text-xs text-red-500 font-semibold uppercase tracking-wide">
+            <span className="text-xs text-red-500 font-semibold">
               {product.brand ?? '—'}
               {isClientListing(product) && <span className="ml-2 rounded-full bg-sky-400/10 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-sky-300">Client listing</span>}
             </span>

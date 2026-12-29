@@ -13,6 +13,7 @@ import { createBrowserSupabaseClient } from '@/lib/supabase'
 import { filterProducts, statusCounts, type StatusFilter } from '@/lib/product-admin-filter'
 import { deleteProduct, updateProductStatus, triggerVintedSync } from '@/app/admin/actions'
 import { parseEurInput } from '@/lib/euro-price'
+import FeeGuide from '@/components/admin/FeeGuide'
 
 interface Props {
   products: Product[]
@@ -573,6 +574,7 @@ function EditProductModal({
                 <p className="text-xs text-zinc-500 mt-1">Used by Admin → Pricing for margins and euro proposals. Changing it does not change the EGP price.</p>
               </div>
             </div>
+            {!product.client_listing && <FeeGuide price={Number(form.price_egp)} />}
 
             <div className="grid grid-cols-2 gap-3">
               <div>

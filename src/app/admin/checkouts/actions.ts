@@ -8,6 +8,10 @@ import { createAdminSupabaseClient } from '@/lib/supabase'
 import { approveCheckout, cancelCheckout } from '@/lib/checkout-service'
 import { reviewReceipt } from '@/lib/receipt-service'
 import { updateDealStatus } from '../deals/actions'
+import { orderConfirmedMail } from '@/lib/order-emails'
+import { sendTransactionalEmail } from '@/lib/brevo'
+import { easykashReady } from '@/lib/easykash'
+import { SITE_URL } from '@/lib/site'
 
 export interface CheckoutActionResult { ok: boolean; message: string }
 
@@ -31,10 +35,18 @@ export async function approveCheckoutOrder(_prev: CheckoutActionResult | null, f
   await assertAdmin()
   const id = idOf(formData)
   if (!id) return { ok: false, message: 'Missing order.' }
-  const result = await approveCheckout(createAdminSupabaseClient(), id)
+  const db = createAdminSupabaseClient()
+  const result = await approveCheckout(db, id)
   if (!result.ok) return { ok: false, message: result.message }
   refresh()
-  return { ok: true, message: `Approved. ${result.dealIds.length} order${result.dealIds.length === 1 ? '' : 's'} created (see Admin > Orders). The customer can track ${result.code}.` }
+  // tell the customer the items are confirmed and how to pay (their private order page). A failed email never undoes the approval.
+  const { data: o } = await db.from('checkout_orders').select('email, customer_name, code, view_token').eq('id', id).maybeSingle()
+  let emailed = ' The customer has no email on this order: tell them on WhatsApp.'
+  if (o?.email) {
+    const mail = orderConfirmedMail({ customerName: o.customer_name, code: o.code, orderUrl: `${SITE_URL}/checkout/${o.code}?t=${o.view_token}`, payOnline: easykashReady() })
+    emailed = (await sendTransactionalEmail({ to: o.email, subject: mail.subject, html: mail.html })) ? ' The customer was emailed how to pay.' : ' The email to the customer failed: tell them on WhatsApp.'
+  }
+  return { ok: true, message: `Approved. ${result.dealIds.length} order${result.dealIds.length === 1 ? '' : 's'} created (see Admin > Orders). The customer can track ${result.code}.${emailed}` }
 }
 
 /** Cancels an order: the customer did not reply or changed their mind. Works before and after you approved it. */

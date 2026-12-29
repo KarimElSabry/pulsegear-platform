@@ -10,6 +10,7 @@ import { type DealStatus } from '@/types/deals'
 import { ADMIN_STATUS_OPTIONS, adminStatusValue } from '@/lib/orders'
 import { logOrderEvent } from '@/lib/order-events'
 import { notifyOrderCustomers } from '@/lib/order-emails'
+import { ensureDeliveryLink } from '@/lib/delivery-confirm'
 
 export interface OrderActionResult { ok: boolean; message: string }
 
@@ -98,8 +99,11 @@ export async function setOrderStatus(_prev: OrderActionResult | null, formData: 
   revalidatePath('/account/orders')
   revalidatePath('/track-order')
   // the customer is emailed only when "Email the customer" was ticked on the form (no field = no email)
-  const emailNote = formData.get('notify_email') === 'on' ? ` ${await notifyOrderCustomers(db, dealIds, { title: label, comment })}` : ''
-  return { ok: true, message: `Posted. The customer sees it now.${emailNote}` }
+  // delivered: make the private "I received my order" link (proof of receipt). It goes into the email and is shown here to send by chat.
+  const receipt = status === 'delivered' || status === 'completed' ? await ensureDeliveryLink(db, targets.map((d) => d.id)) : null
+  const receiptNote = !receipt ? '' : receipt.confirmedAt ? ' The customer already signed for this order (see Admin > Receipts).' : ` Link for the customer to sign for the delivery: ${receipt.url}`
+  const emailNote = formData.get('notify_email') === 'on' ? ` ${await notifyOrderCustomers(db, dealIds, { title: label, comment, confirmUrl: receipt && !receipt.confirmedAt ? receipt.url : null })}` : ''
+  return { ok: true, message: `Posted. The customer sees it now.${emailNote}${receiptNote}` }
 }
 
 /**

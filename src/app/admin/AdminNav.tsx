@@ -12,7 +12,7 @@ const NAV_GROUPS: { title: string; links: { href: string; label: string }[] }[] 
     { href: '/admin', label: '➕ Add Product' }, { href: '/admin/products', label: '📦 Manage Products' }, { href: '/admin/inventory', label: '📦 Stock' },
     { href: '/admin/pricing', label: '💶 Pricing' }, { href: '/admin/discounts', label: '🏷️ Discount Codes' }, { href: '/admin/campaigns', label: '🔥 Campaigns' } ] },
   { title: 'Customers', links: [
-    { href: '/admin/orders', label: '🚚 Orders' }, { href: '/admin/reservations', label: '📋 Reservations' }, { href: '/admin/requests', label: '📝 Requests' },
+    { href: '/admin/orders', label: '🚚 Orders' }, { href: '/admin/receipts', label: '✍️ Receipts' }, { href: '/admin/reservations', label: '📋 Reservations' }, { href: '/admin/requests', label: '📝 Requests' },
     { href: '/admin/listings', label: '🤝 Seller Listings' }, { href: '/admin/follow-ups', label: '📣 Follow-ups' }, { href: '/admin/audience', label: '👥 Audience' } ] },
   { title: 'Money', links: [
     { href: '/admin/analytics', label: '📊 Analytics' }, { href: '/admin/analytics/sales-performance', label: '💹 Sales Performance' }, { href: '/admin/analytics/reports', label: '📑 Reports' },

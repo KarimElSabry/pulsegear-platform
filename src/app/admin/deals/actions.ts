@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { DealStatus } from '@/types/deals'
 import { logOrderEvent } from '@/lib/order-events'
+import { bookFeeOnSale } from '@/lib/online-payment-service'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -483,6 +484,7 @@ async function syncDealToSales(dealId: string) {
       productName,
     })
 
+    await bookFeeOnSale(supabase, dealId)
     return
   }
 
@@ -496,6 +498,7 @@ async function syncDealToSales(dealId: string) {
     })
     throw new Error(insertError.message)
   }
+  await bookFeeOnSale(supabase, dealId) // paid online: the gateway fee becomes a cost of this order
 
   if (salePayload.discount_code) {
     const { error: usageError } = await supabase.rpc('increment_discount_usage', { code_value: salePayload.discount_code })

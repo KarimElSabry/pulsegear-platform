@@ -20,7 +20,7 @@ export default function StatsStrip({ stats }: { stats: Stats }) {
             <span className="text-4xl font-black text-white md:text-5xl">
               <AnimatedNumber value={item.value} suffix={item.suffix} />
             </span>
-            <span className="text-xs uppercase tracking-[0.25em] text-muted">{item.label}</span>
+            <span className="text-sm text-muted">{item.label}</span>
           </div>
         ))}
       </div>

@@ -152,7 +152,7 @@ export default function FinanceForms({ sales, products }: { sales: SaleOption[];
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Field label="Category">
             <select name="category" className={inputClass}>
-              {['rent', 'salaries', 'software', 'tools', 'accounting', 'transport', 'other', 'tax', 'interest'].map((c) => <option key={c} value={c}>{c}</option>)}
+              {['rent', 'salaries', 'software', 'tools', 'accounting', 'transport', 'other', 'payment_fees', 'tax', 'interest'].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
           <Field label="Amount (EGP)"><input name="amount_egp" type="number" min="0" step="0.01" required className={inputClass} /></Field>

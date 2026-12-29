@@ -29,6 +29,8 @@ const PUBLIC_API: PublicRule[] = [
   { pattern: /^\/api\/discount\/validate$/, methods: ['POST'] },
   { pattern: /^\/api\/cart\/quote$/, methods: ['POST'] }, // public: prices of a cart, rate limited
   { pattern: /^\/api\/checkout$/, methods: ['POST'] }, // public: confirms an order from the cart, validated and rate limited
+  { pattern: /^\/api\/checkout\/pay$/, methods: ['POST'] }, // public: opens the EasyKash payment page for an approved order, needs the order's secret token, rate limited
+  { pattern: /^\/api\/easykash\/callback$/, methods: ['GET', 'POST'] }, // EasyKash tells us a payment succeeded; the signature is checked in the route
   { pattern: /^\/api\/checkout\/receipt$/, methods: ['POST'] }, // public: deposit receipt, needs the order's secret token, rate limited
   { pattern: /^\/api\/newsletter\/(subscribe|unsubscribe)$/, methods: ['POST'] },
   { pattern: /^\/api\/newsletter\/send-weekly$/ }, // checks CRON_SECRET itself

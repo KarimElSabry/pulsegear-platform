@@ -17,12 +17,13 @@ export function allowedAudioUrl(raw: string, extraHosts = process.env.AUDIO_HOST
   } catch { return null }
 }
 
-type Deps = { fetchImpl?: typeof fetch; apiKey?: string; model?: string }
+/** timeoutMs: one limit for download + transcription together (the Instagram agent must answer within ManyChat's 10 seconds) */
+type Deps = { fetchImpl?: typeof fetch; apiKey?: string; model?: string; timeoutMs?: number }
 
-async function download(url: URL, f: typeof fetch): Promise<{ bytes: ArrayBuffer; type: string } | string> {
+async function download(url: URL, f: typeof fetch, signal?: AbortSignal): Promise<{ bytes: ArrayBuffer; type: string } | string> {
   let current = url
   for (let hop = 0; hop < 2; hop++) {
-    const res = await f(current, { redirect: 'manual', signal: AbortSignal.timeout(6000) })
+    const res = await f(current, { redirect: 'manual', signal: signal ?? AbortSignal.timeout(6000) })
     if (res.status >= 300 && res.status < 400) {
       const next = allowedAudioUrl(new URL(res.headers.get('location') ?? '', current).toString())
       if (!next) return 'redirect to a host that is not allowed'
@@ -49,7 +50,8 @@ export async function transcribeAudio(rawUrl: string, deps: Deps = {}): Promise<
     const url = allowedAudioUrl(rawUrl)
     if (!url) return { ok: false, reason: 'link is not on an allowed host' }
     const f = deps.fetchImpl ?? fetch
-    const file = await download(url, f)
+    const total = deps.timeoutMs ? AbortSignal.timeout(deps.timeoutMs) : undefined
+    const file = await download(url, f, total)
     if (typeof file === 'string') return { ok: false, reason: file }
     const form = new FormData()
     // Instagram sends audio as .mp4 (type video/mp4). Groq and OpenAI accept mp4 audio when it is named .mp4 and typed audio/mp4.
@@ -60,7 +62,7 @@ export async function transcribeAudio(rawUrl: string, deps: Deps = {}): Promise<
     const language = (process.env.TRANSCRIBE_LANGUAGE ?? '').trim()
     if (/^[a-z]{2}$/.test(language)) form.set('language', language)
     form.set('prompt', 'عايز ساعة جري، حزام نبض، ميزانيتي، كام سعرها، متاح، توصيل. Pulse Gear, Garmin, Polar, Coros, Wahoo, WHOOP, Forerunner, Fenix')
-    const res = await f(useGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(15000) })
+    const res = await f(useGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: total ?? AbortSignal.timeout(15000) })
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').replace(/(gsk_|sk-)[A-Za-z0-9_-]+/g, '***').slice(0, 160)
       return { ok: false, reason: `transcription service refused (${res.status}) ${detail}`.trim() }

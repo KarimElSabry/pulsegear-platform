@@ -70,7 +70,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </label>
         <label className="space-y-1 text-xs text-gray-400">Cost category
           <select name="costCategory" defaultValue={filters.costCategory ?? ''} className={inputClass + ' block'}>
-            <option value="">All</option>{[...COST_CATEGORIES, 'rent', 'salaries', 'software', 'tools', 'accounting', 'transport', 'other', 'tax', 'interest'].map((s) => <option key={s} value={s}>{s}</option>)}
+            <option value="">All</option>{[...COST_CATEGORIES, 'rent', 'salaries', 'software', 'tools', 'accounting', 'transport', 'other', 'payment_fees', 'tax', 'interest'].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <input type="hidden" name="compare" value={compare ? '1' : '0'} />

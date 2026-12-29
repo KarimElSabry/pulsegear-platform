@@ -2,6 +2,7 @@
 
 'use client'
 
+import FeeGuide from '@/components/admin/FeeGuide'
 import { useState, useEffect, useRef } from 'react'
 import { createBrowserSupabaseClient } from '@/lib/supabase'
 import { addProduct, addSale, getNextProductId } from './actions'
@@ -417,6 +418,7 @@ export default function AdminPage() {
               step="0.01"
               className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition"
               placeholder="Auto-filled by calculator"
+              onChange={(e) => setSellingPrice(e.target.value)}
             />
           </div>
           <div className="space-y-1">
@@ -430,6 +432,8 @@ export default function AdminPage() {
             />
           </div>
         </div>
+
+        <FeeGuide price={Number(sellingPrice)} />
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">

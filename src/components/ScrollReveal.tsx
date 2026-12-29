@@ -1,13 +1,13 @@
 // src/components/ScrollReveal.tsx
-// Fade-up on scroll. Progressive by design:
+// Blocks arrive as you scroll to them: the heading first, then the cards of a grid one after the other (GSAP ScrollTrigger).
+// Progressive by design:
 //  - Server HTML and no-JS visitors see the content normally (nothing is hidden).
-//  - After hydration, blocks that are BELOW the fold are marked data-reveal="pending"
-//    (hidden by CSS) and switch to "shown" when they scroll into view.
-//  - Visitors who prefer reduced motion never get the pending state; the CSS in
-//    globals.css also forces everything visible as a second safety net.
+//  - Only blocks BELOW the fold are hidden after hydration, and shown once when they scroll into view.
+//  - Visitors who prefer reduced motion get no movement at all.
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 
 export default function ScrollReveal({
   children,
@@ -20,29 +20,20 @@ export default function ScrollReveal({
 }) {
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useGSAP(() => {
     const el = ref.current
     if (!el) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return // already in view
+    gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return // already in view
+      // a grid shows its cards one by one; anything else moves as one block
+      const items = Array.from(el.children).flatMap((c) => (c.classList.contains('grid') ? Array.from(c.children) : [c]))
+      gsap.set(items, { autoAlpha: 0, y: 24 })
+      ScrollTrigger.create({
+        trigger: el, start: 'top 88%', once: true,
+        onEnter: () => gsap.to(items, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06, delay, clearProps: 'transform,opacity,visibility' }),
+      })
+    })
+  }, { scope: ref })
 
-    el.dataset.reveal = 'pending'
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          el.dataset.reveal = 'shown'
-          io.disconnect()
-        }
-      },
-      { rootMargin: '0px 0px -60px 0px' }
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
-
-  return (
-    <div ref={ref} className={className} style={delay ? { transitionDelay: `${delay}s` } : undefined}>
-      {children}
-    </div>
-  )
+  return <div ref={ref} className={className}>{children}</div>
 }

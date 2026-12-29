@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import NewsletterSignup from '@/components/newsletter/NewsletterSignup'
 import { TOUR_START_EVENT } from '@/lib/tour'
+import PaymentStrip from './PaymentStrip'
 
 const navLinks = [
   { label: 'Products', href: '/products' },
@@ -65,7 +66,7 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-white">
+            <h3 className="text-sm font-semibold text-white">
               Navigation
             </h3>
 
@@ -81,7 +82,7 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-white">
+            <h3 className="text-sm font-semibold text-white">
               Account
             </h3>
 
@@ -104,7 +105,7 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-white">
+            <h3 className="text-sm font-semibold text-white">
               Get in Touch
             </h3>
 
@@ -127,6 +128,8 @@ export default function Footer() {
             </a>
           </div>
         </div>
+
+        <PaymentStrip />
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 md:flex-row">
           <p className="text-xs text-gray-500">

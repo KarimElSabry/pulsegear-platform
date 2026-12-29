@@ -12,12 +12,12 @@ export default function BlogTeasers({ limit = 3 }: { limit?: number }) {
         <Link key={post.slug} href={postHref(post)} className="card group flex flex-col overflow-hidden transition-colors hover:border-brand/60">
           <div className="relative aspect-[16/10] overflow-hidden bg-surface-3">
             <PostCover post={post} />
-            <span className="absolute left-4 top-4 rounded-full bg-surface-0/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-soft backdrop-blur">
+            <span className="absolute left-4 top-4 rounded-full bg-surface-0/80 px-3 py-1 text-[11px] font-bold text-brand-soft backdrop-blur">
               {CATEGORY_LABEL[post.category]}
             </span>
           </div>
           <div className="flex flex-1 flex-col gap-3 p-6">
-            <h3 className="text-lg font-black uppercase leading-tight text-white transition-colors group-hover:text-brand-soft">
+            <h3 className="text-lg font-black leading-tight text-white transition-colors group-hover:text-brand-soft">
               {post.title}
             </h3>
             <p className="flex-1 text-sm leading-relaxed text-muted">{post.excerpt}</p>

@@ -22,7 +22,7 @@ const SALE_STATUSES = ['pending', 'completed', 'cancelled', 'failed_delivery'] a
 const DELIVERY = ['pending', 'shipped', 'delivered', 'failed', 'returned'] as const
 const PAYMENT = ['cod', 'prepaid', 'deposit', 'other'] as const
 const ORDER_COST_CATEGORIES = ['outbound_shipping', 'return_shipping', 'packaging', 'payment_fee', 'failed_delivery', 'other_variable'] as const
-const EXPENSE_CATEGORIES = ['rent', 'salaries', 'software', 'tools', 'accounting', 'transport', 'other', 'tax', 'interest'] as const
+const EXPENSE_CATEGORIES = ['rent', 'salaries', 'software', 'tools', 'accounting', 'transport', 'other', 'payment_fees', 'tax', 'interest'] as const
 const MAX_CSV_BYTES = 1_000_000
 const MAX_CSV_ROWS = 5000
 
