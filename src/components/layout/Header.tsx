@@ -89,51 +89,18 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-line bg-surface-0/85 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 sm:gap-6 px-4 py-3 md:px-6 lg:px-8">
-        <Link href="/" className="min-w-0 shrink flex items-center">
+        <Link href="/" className="me-auto flex min-w-0 shrink items-center">
           <Image
            src="/hero/pulsegear-logo-header.png"
            alt="Pulse Gear Egypt"
            width={865}
            height={90}
            priority
-           className="h-8 w-auto max-w-[180px] object-contain object-left sm:h-9 sm:max-w-none lg:h-10"
+           className="h-8 w-auto max-w-[180px] object-contain object-left sm:h-7 sm:max-w-none lg:h-8"
           />
         </Link>
 
-        <nav className="hidden xl:flex flex-1 items-center justify-center gap-5 2xl:gap-8">
-          {links.map((link) => {
-            const isActive = isActiveLink(link.href)
-
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`relative whitespace-nowrap text-[15px] 2xl:text-[16px] font-medium tracking-[0.01em] transition-colors duration-200 ${
-                  link.highlight
-                    ? isActive
-                      ? 'text-orange-300'
-                      : 'text-orange-400 hover:text-orange-300 font-semibold'
-                    : isActive
-                      ? 'text-white'
-                      : 'text-zinc-200 hover:text-white'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                                    <span>{link.label}</span>
-                </span>
-                {isActive && (
-                  <span
-                    className={`absolute left-0 top-full mt-2 h-[2px] w-full rounded-full ${
-                      link.highlight ? 'bg-orange-300' : 'bg-white/80'
-                    }`}
-                  />
-                )}
-              </Link>
-            )
-          })}
-        </nav>
-
-        <div className="hidden xl:flex items-center gap-3 shrink-0">
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           {authLoading ? (
             <span className="h-10 w-40 animate-pulse rounded-full bg-surface-3" aria-hidden="true" />
           ) : userEmail ? (
@@ -173,7 +140,7 @@ export default function Header() {
         <CartLink />
 
         <button
-          className="flex shrink-0 flex-col gap-1.5 rounded-md p-2 text-white xl:hidden"
+          className="flex shrink-0 flex-col gap-1.5 rounded-md p-2 text-white lg:hidden"
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-label="Toggle menu"
           aria-expanded={menuOpen}
@@ -196,8 +163,41 @@ export default function Header() {
         </button>
       </div>
 
+        <nav className="hidden flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-line px-4 py-3 lg:flex xl:gap-x-8">
+          {links.map((link) => {
+            const isActive = isActiveLink(link.href)
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`relative whitespace-nowrap text-[15px] font-medium tracking-[0.01em] transition-colors duration-200 ${
+                  link.highlight
+                    ? isActive
+                      ? 'text-orange-300'
+                      : 'text-orange-400 hover:text-orange-300 font-semibold'
+                    : isActive
+                      ? 'text-white'
+                      : 'text-zinc-200 hover:text-white'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                                    <span>{link.label}</span>
+                </span>
+                {isActive && (
+                  <span
+                    className={`absolute left-0 top-full mt-1 h-[2px] w-full rounded-full ${
+                      link.highlight ? 'bg-orange-300' : 'bg-white/80'
+                    }`}
+                  />
+                )}
+              </Link>
+            )
+          })}
+        </nav>
+
       {menuOpen && (
-        <div className="border-t border-line bg-surface-0 xl:hidden">
+        <div className="border-t border-line bg-surface-0 lg:hidden">
           <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-4 md:px-6 lg:px-8">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {links.map((link) => {

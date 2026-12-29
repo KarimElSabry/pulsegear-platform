@@ -14,7 +14,7 @@ export default function FaqList({ items, title = 'FAQ' }: { items: FaqItem[]; ti
     })),
   }
   return (
-    <section id="faq" className="scroll-mt-28 space-y-4">
+    <section id="faq" className="scroll-mt-36 space-y-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <h2 className="text-2xl font-black uppercase tracking-tight text-white" dir="auto">{title}</h2>
       <div className="divide-y divide-line rounded-2xl border border-line bg-surface-1/40">

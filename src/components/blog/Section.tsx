@@ -16,7 +16,7 @@ export default function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-28 space-y-6">
+    <section id={id} className="scroll-mt-36 space-y-6">
       <div className="space-y-2">
         {kicker && <span className="eyebrow">{kicker}</span>}
         <h2 className="text-2xl font-black uppercase leading-tight tracking-tight text-white md:text-3xl" dir="auto">

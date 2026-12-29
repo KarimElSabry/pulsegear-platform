@@ -602,6 +602,27 @@ Warranty coverage does not automatically mean that a product can be returned to 
 • 50% مقدم قبل شحن المنتج عن طريق Instapay أو تحويل بنكي
 • 50% كاش عند استلام المنتج`,
       },
+      ...(EASYKASH_LIVE ? [{
+        q: "How do I pay online, step by step?",
+        arQ: "إزاي أدفع أونلاين خطوة بخطوة؟",
+        type: "text" as const,
+        a: `1. Add the items to your cart and press "Confirm order". You pay nothing yet.
+2. We check that the items are available. Then we email you the link to your order page (keep the link you got when you ordered, it is the same page).
+3. Open the page and press the blue "Pay ... online" button.
+4. On the EasyKash page choose how to pay (card, wallet, Fawry or Aman, instalments) and follow the steps there.
+5. With Fawry or Aman you get a payment code: pay it at a shop within 24 hours.
+6. You come back to your order page. When it says "Paid in full online", you are done and nothing is due on delivery. If it does not say so yet, wait a few minutes and reload the page.
+
+Never send us your card number, PIN or one-time code (OTP). We will never ask for them. If something goes wrong or money was taken and the page does not update, message us on Instagram or WhatsApp with your order number before paying again.`,
+        arA: `1. ضيف المنتجات في السلة واعمل "Confirm order". مش هتدفع حاجة لسه.
+2. بنتأكد إن المنتجات متاحة، وبعدها بنبعتلك على الإيميل لينك صفحة طلبك (هو نفس اللينك اللي ظهرلك وقت الطلب).
+3. افتح الصفحة ودوس على الزرار الأزرق "Pay ... online".
+4. في صفحة EasyKash اختار طريقة الدفع (كارت، محفظة، فوري أو أمان، تقسيط) وكمّل الخطوات هناك.
+5. لو اخترت فوري أو أمان هيطلعلك كود دفع: ادفعه في أي منفذ خلال 24 ساعة.
+6. هترجع لصفحة طلبك. لما يظهر "Paid in full online" يبقى خلاص ومفيش حاجة تتدفع عند الاستلام. لو لسه مظهرتش، استنى كام دقيقة واعمل تحديث للصفحة.
+
+متبعتلناش أبداً رقم الكارت أو الرقم السري أو كود الـ OTP، وإحنا عمرنا ما هنطلبهم. لو حصلت مشكلة أو الفلوس اتخصمت والصفحة متحدثتش، ابعتلنا على إنستجرام أو واتساب برقم الطلب قبل ما تدفع تاني.`,
+      }] : []),
       {
         q: "Can I pay by card, wallet or in instalments?",
         arQ: "ينفع أدفع بالكارت أو المحفظة أو بالتقسيط؟",

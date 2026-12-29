@@ -31,6 +31,7 @@ export default function PayOnline({ code, token, total }: { code: string; token:
       </button>
       {VAT_ON_BUYER && <p className="mt-3 text-xs text-zinc-400">EasyKash adds the VAT on its service fee on the payment page, so the amount you see there can be slightly higher than {egp(total)}.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
+      <p className="mt-3 text-sm"><a href="/faq" target="_blank" rel="noopener" className="text-sky-300 underline">How to pay online, step by step</a></p>
       <p className="mt-3 text-xs text-zinc-500">Option 2 is below: pay a 50% deposit by InstaPay or bank transfer and the rest in cash on delivery.</p>
     </section>
   )

@@ -14,6 +14,7 @@ export const AR: Record<string, string> = {
   'Train smarter.': 'اتمرّن بذكاء.', 'Perform better.': 'وحقّق أداء أفضل.', Scroll: 'انزل تحت', 'We source it for you': 'بنجيبهولك', 'Delivered in Egypt': 'توصيل لحد بابك في مصر',
   'Built for the way you train': 'متصمم لطريقة تمرينك', 'All products': 'كل المنتجات', 'New arrivals': 'وصل حديثاً', 'View all': 'شوف الكل', 'Hot deals': 'عروض ساخنة', 'All deals': 'كل العروض',
   'Why runners buy from Pulse Gear': 'ليه العدّائين بيشتروا من Pulse Gear', 'Tell us what you want.': 'قولّنا إنت عايز إيه.', 'Tell us what you want. We source it.': 'قولّنا إنت عايز إيه، وإحنا نجيبهولك.',
+  'How to pay online, step by step': 'إزاي تدفع أونلاين، خطوة بخطوة',
   'Running watches from Europe, delivered in Egypt.': 'ساعات جري من أوروبا، لحد باب بيتك في مصر.', 'We source it.': 'وإحنا نجيبهولك.',
   'Send the model you are after and your budget. We find it, quote it, and deliver it.': 'ابعتلنا الموديل اللي بتدوّر عليه وميزانيتك. بندوّر عليه ونقولك السعر ونوصّله لحد عندك.',
   'Request a product': 'اطلب منتج', 'From runners across Egypt': 'من عدّائين في كل مصر', 'Customer reviews': 'آراء العملاء', 'Globally sourced': 'من أسواق عالمية',

@@ -98,7 +98,7 @@ export default function CartClient() {
         })}
       </div>
 
-      <aside className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 lg:sticky lg:top-24">
+      <aside className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 lg:sticky lg:top-36">
         <div>
           <label className="text-sm font-semibold text-zinc-300" htmlFor="discount">Discount code</label>
           <div className="mt-1 flex gap-2">

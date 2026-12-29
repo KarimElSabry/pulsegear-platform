@@ -111,7 +111,7 @@ export default function CheckoutClient({ defaults, loggedIn }: Props) {
         </section>
       </div>
 
-      <aside className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 lg:sticky lg:top-24">
+      <aside className="h-fit space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 lg:sticky lg:top-36">
         <h2 className="text-lg font-black text-white">Order summary</h2>
         <ul className="space-y-2 text-sm">
           {(quote?.lines ?? []).map((l) => (
