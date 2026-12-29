@@ -35,6 +35,12 @@ describe('runAgent', () => {
     expect(await rows(s.db, 'agent_leads')).toHaveLength(1)
     expect(s.notify).not.toHaveBeenCalled()
   })
+  it('saves why a voice note could not be turned into text', async () => {
+    const { db, deps } = setup(async () => good, { transcribe: async () => ({ ok: false, reason: 'transcription service refused (404)' }) })
+    await runAgent(db as never, { ...input, text: 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1' }, deps)
+    expect(await rows(db, 'agent_leads')).toEqual([expect.objectContaining({ voice_ok: false, reason: 'voice: transcription service refused (404)' })])
+  })
+
   it('handover alerts the owner and locks the chat: the next message skips the model', async () => {
     const s = setup(async () => JSON.stringify({ reply: 'تمام', lead: 'HOT', handover: true, reason: 'price objection', product: '', budget: '', summary: 'غالي' }))
     expect((await runAgent(s.db, input, s.deps)).handover).toBe(true)

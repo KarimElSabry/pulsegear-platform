@@ -25,10 +25,10 @@ export type AgentDeps = {
 
 type Parsed = { reply: string; lead: string; handover: boolean; reason: string; product: string; budget: string; summary: string }
 // After a handover ManyChat adds the tag "human" and stops calling this site, so the agent is silent until the owner removes the tag.
-// A message that still arrives within these minutes means the tag was NOT added (ManyChat flow problem): the agent keeps quiet and warns the owner.
+// ManyChat only calls this site when the tag is absent. A message that still arrives within this short window means the tag was NOT added (ManyChat flow problem): the agent keeps quiet and warns the owner.
 // A message after that means the owner removed the tag: the chat is released and the agent answers again.
-// shortcut: the site cannot see the tag itself, so "released" is guessed from time; if you ever remove the tag within 5 minutes, the customer gets one more "the team will reply" line.
-const TAG_GRACE_MINUTES = 5
+// shortcut: the site cannot see the tag itself; if you remove it within 30 seconds of the handover, the customer gets one more "the team will reply" line.
+const TAG_GRACE_MINUTES = 0.5 // long enough for messages sent in a burst before ManyChat has added the tag
 const RELEASED = '[The team took over after the last handover and has now given this chat back. That request is handled: continue normally.]'
 /** The name is given to the model only when it is safe to use: plain letters, 2 to 20 of them (no emojis, symbols or usernames). */
 export const usableName = (n: string) => (/^\p{L}{2,20}$/u.test(n.trim()) ? n.trim() : '')
@@ -74,7 +74,7 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
   const { plain, shown, voice } = await resolveCustomerText(input.text, '', deps.transcribe)
   const who = `${esc(input.firstName)} · instagram.com/${esc(input.igUsername)}`
   const log = (p: Partial<Parsed> & { handover: boolean; reply: string }) =>
-    db.from('agent_leads').insert({ chat_key: input.id, name: input.firstName, instagram: input.igUsername, lead: p.lead ?? null, product: p.product ?? null, budget: p.budget ?? null, summary: p.summary ?? null, handover: p.handover, reason: p.reason ?? null, message: shown, reply: p.reply, voice_ok: voice.used ? voice.ok : null })
+    db.from('agent_leads').insert({ chat_key: input.id, name: input.firstName, instagram: input.igUsername, lead: p.lead ?? null, product: p.product ?? null, budget: p.budget ?? null, summary: p.summary ?? null, handover: p.handover, reason: p.reason || (voice.ok ? null : `voice: ${voice.problem}`), message: shown, reply: p.reply, voice_ok: voice.used ? voice.ok : null })
 
   const { data: mem } = await db.from('agent_memory').select('history, handed_over_until').eq('chat_key', input.id).maybeSingle()
   const memory = mem as { history: string; handed_over_until: string | null } | null
