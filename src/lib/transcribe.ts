@@ -1,5 +1,5 @@
 // src/lib/transcribe.ts
-// Turns an Instagram voice note into text for the sales agent (speech-to-text). Uses Groq (GROQ_API_KEY, whisper-large-v3) when that key is set, otherwise OpenAI (OPENAI_API_KEY, whisper-1). Never throws: the agent must still answer when it fails.
+// Turns an Instagram voice note into text for the sales agent (speech-to-text). Uses Groq (GROQ_API_KEY, whisper-large-v3) when that key is set, otherwise OpenAI (OPENAI_API_KEY, gpt-transcribe). Never throws: the agent must still answer when it fails.
 // Safety: only https links on known Meta / ManyChat / Amazon hosts are downloaded (plus AUDIO_HOSTS from the environment), at most 8 MB, 6 seconds.
 
 export type Transcript = { ok: true; text: string } | { ok: false; reason: string }
@@ -59,10 +59,11 @@ export async function transcribeAudio(rawUrl: string, deps: Deps = {}): Promise<
     form.set('file', new Blob([file.bytes], { type: isMp4 ? 'audio/mp4' : file.type }), isMp4 ? 'voice.mp4' : `voice.${file.type.includes('ogg') ? 'ogg' : file.type.includes('wav') ? 'wav' : file.type.includes('webm') ? 'webm' : 'mp3'}`)
     // an OpenAI model name (gpt-...) left in TRANSCRIBE_MODEL while Groq is used would be refused: use Groq's own model instead
     const wanted = deps.model ?? (process.env.TRANSCRIBE_MODEL?.trim() || undefined)
-    form.set('model', useGroq ? (wanted && !wanted.startsWith('gpt-') ? wanted : 'whisper-large-v3') : wanted ?? 'whisper-1')
+    const model = useGroq ? (wanted && !wanted.startsWith('gpt-') ? wanted : 'whisper-large-v3') : wanted ?? 'gpt-transcribe'
+    form.set('model', model)
     // TRANSCRIBE_LANGUAGE=ar tells the model to expect Arabic (much better for Egyptian speech); leave it empty to auto-detect.
     const language = (process.env.TRANSCRIBE_LANGUAGE ?? '').trim()
-    if (/^[a-z]{2}$/.test(language)) form.set('language', language)
+    if (/^[a-z]{2}$/.test(language)) form.set(model === 'gpt-transcribe' ? 'languages[]' : 'language', language) // OpenAI's gpt-transcribe takes a list
     form.set('prompt', 'عايز ساعة جري، حزام نبض، ميزانيتي، كام سعرها، متاح، توصيل. Pulse Gear, Garmin, Polar, Coros, Wahoo, WHOOP, Forerunner, Fenix')
     const res = await f(useGroq ? 'https://api.groq.com/openai/v1/audio/transcriptions' : 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: total ?? AbortSignal.timeout(15000) })
     if (!res.ok) {
