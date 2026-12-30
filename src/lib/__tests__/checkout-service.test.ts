@@ -357,10 +357,17 @@ describe('cancelCheckout (you cancel)', () => {
     db.rows('deals')[0].status = 'deposit_paid'
     expect(await cancelCheckout(client(), o.id, 'x', at(60))).toMatchObject({ ok: true, depositMayBePaid: true })
   })
-  it('refuses once an item is being bought or shipped, and changes nothing', async () => {
+  it('an unpaid order that was already moved along can be cancelled and the item is back on sale', async () => {
+    const o = await pendingOrder([line(1)])
+    await approveCheckout(client(), o.id, at(30))
+    db.rows('deals')[0].status = 'egypt_handling'
+    expect(await cancelCheckout(client(), o.id, 'Customer needs time', at(60))).toMatchObject({ ok: true, dealsCancelled: 1, depositMayBePaid: false })
+    expect(prod(1)).toMatchObject({ status: 'available', sold_at: null })
+  })
+  it('refuses once an item was delivered, and changes nothing', async () => {
     const o = await pendingOrder([line(1), line(2)])
     await approveCheckout(client(), o.id, at(30))
-    db.rows('deals')[1].status = 'sourcing'
+    db.rows('deals')[1].status = 'delivered'
     const r = await cancelCheckout(client(), o.id, 'x', at(60))
     expect(r.ok).toBe(false)
     expect(db.rows('checkout_orders')[0].status).toBe('approved')

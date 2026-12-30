@@ -37,7 +37,7 @@ export function CancelForm({ id, approved }: { id: string; approved: boolean }) 
       <div className="flex flex-wrap items-center gap-2">
         <input name="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason the customer sees (optional)" maxLength={300} autoComplete="off" className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white w-72" />
         <button disabled={pending}
-          onClick={(e) => { if (!confirm(approved ? 'Cancel this confirmed order, cancel its orders on the Deals page and put the items back on sale?' : 'Cancel this order and put the items back on sale?')) e.preventDefault() }}
+          onClick={(e) => { if (!confirm(approved ? 'Cancel this confirmed order and put the items back on sale? If we already bought or shipped an item, it goes back on sale too.' : 'Cancel this order and put the items back on sale?')) e.preventDefault() }}
           className="bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg text-sm">{pending ? 'Cancelling…' : 'Cancel order'}</button>
         <Msg r={res} />
       </div>

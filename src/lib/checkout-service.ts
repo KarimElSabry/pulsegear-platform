@@ -431,9 +431,9 @@ export async function rejectCheckout(db: Db, id: string, reason: string, now = n
 
 // ─── Cancelling ───────────────────────────────────────────────────────────────
 // Pending or expired order: the items are released. Approved order: the orders (deals) are cancelled too and one-off items,
-// stock numbers and the discount code use are given back. Nothing is touched once an order is past "Order received".
+// stock numbers and the discount code use are given back. Nothing is touched once an item was delivered: that is a return, not a cancellation.
 
-const EARLY_DEAL_STATUSES = ['deposit_pending', 'deposit_paid']
+const DELIVERED_DEAL_STATUSES = ['delivered', 'remaining_pending', 'completed']
 const cleanReason = (reason: string, fallback: string) => reason.trim().slice(0, 300) || fallback
 
 export type CancelResult =
@@ -450,12 +450,11 @@ async function cancelPending(db: Db, order: OrderRow, note: string, now: Date): 
 }
 
 async function cancelApproved(db: Db, order: OrderRow, note: string, now: Date): Promise<CancelResult> {
-  const { data: dealRows } = await db.from('deals').select('id, status').eq('checkout_id', order.id)
-  const deals = (dealRows ?? []) as { id: string; status: string }[]
+  const { data: dealRows } = await db.from('deals').select('id, status, deposit_paid_at, deposit_amount_egp').eq('checkout_id', order.id)
+  const deals = (dealRows ?? []) as { id: string; status: string; deposit_paid_at?: string | null; deposit_amount_egp?: number | null }[]
   const live = deals.filter((d) => d.status !== 'cancelled')
-  const advanced = live.filter((d) => !EARLY_DEAL_STATUSES.includes(d.status))
-  if (advanced.length > 0) {
-    return { ok: false, message: 'An item of this order is already being bought or shipped. Cancel it item by item on the Deals page.' }
+  if (live.some((d) => DELIVERED_DEAL_STATUSES.includes(d.status))) {
+    return { ok: false, message: 'An item of this order was already delivered, so the order cannot be cancelled. If the customer returned it, put the item back on sale in Manage Products.' }
   }
 
   const { data: claimed } = await db.from('checkout_orders')
@@ -466,10 +465,10 @@ async function cancelApproved(db: Db, order: OrderRow, note: string, now: Date):
   let depositMayBePaid = false
   for (const d of live) {
     const { data: hit } = await db.from('deals')
-      .update({ status: 'cancelled', cancellation_reason: note }).eq('id', d.id).in('status', EARLY_DEAL_STATUSES).select('id')
+      .update({ status: 'cancelled', cancellation_reason: note }).eq('id', d.id).eq('status', d.status).select('id')
     if (hit && hit.length === 1) {
       cancelled++
-      if (d.status === 'deposit_paid') depositMayBePaid = true
+      if (d.status === 'deposit_paid' || d.deposit_paid_at || Number(d.deposit_amount_egp) > 0) depositMayBePaid = true
       await logOrderEvent(db, { dealId: d.id, status: 'cancelled', comment: note })
     }
   }
