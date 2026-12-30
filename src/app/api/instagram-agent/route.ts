@@ -38,6 +38,8 @@ async function askClaude(model: string, sys: string, user: string, ms: number, s
   const data = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string; usage?: { input_tokens?: number; output_tokens?: number; server_tool_use?: { web_search_requests?: number } } }
   const text = data.content?.filter((c) => c.type === 'text').map((c) => c.text ?? '').join('') // with a web search the answer comes in several pieces
   if (!text) throw new Error(`${model} sent no text (stop reason: ${data.stop_reason})`)
+  // a cut-off answer is half a JSON object: report why it stopped instead of "wrong format"
+  if (data.stop_reason === 'max_tokens' || data.stop_reason === 'refusal') throw new Error(`${model} was cut off (stop reason: ${data.stop_reason}, ${data.usage?.output_tokens ?? '?'} tokens written)`)
   return { text, usage: `${model}: ${data.usage?.server_tool_use?.web_search_requests ?? 0} searches, ${data.usage?.input_tokens ?? 0} in, ${data.usage?.output_tokens ?? 0} out` }
 }
 const callModel = async (sys: string, user: string, msLeft: number) => (await askClaude(process.env.AGENT_MODEL?.trim() || 'claude-haiku-5-5', sys, user, Math.max(2500, Math.min(7500, msLeft)))).text
