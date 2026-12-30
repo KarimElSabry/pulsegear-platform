@@ -16,6 +16,9 @@ function setup(model: AgentDeps['callModel'], over: Partial<AgentDeps> = {}) {
 const rows = async (db: unknown, t: string) => ((await (db as FakeDb).from(t).select('*')) as { data: unknown[] }).data
 
 describe('parseModelAnswer', () => {
+  it('reads an answer with a real line break inside a text value', () => {
+    expect(parseModelAnswer('{\n "reply": "one\ntwo \\"q\\"", "summary": "سطر\nسطر" }')?.reply).toBe('one\ntwo "q"')
+  })
   it('reads JSON wrapped in text, rejects junk', () => {
     expect(parseModelAnswer('ok ' + good + ' bye')?.reply).toBe('أهلاً')
     expect(parseModelAnswer('no json')).toBeNull()
@@ -69,12 +72,11 @@ describe('runAgent', () => {
     await runAgent(s.db, { ...input, firstName: 'Mo🌪️' }, s.deps)
     expect(seen[0]).toContain('(do not use a name)')
   })
-  it('model failure: asks to send again, alerts the owner, and is NOT a handover (ManyChat would silence the chat for good)', async () => {
+  it('model failure: tells the customer the team will reply, hands the chat over and alerts the owner', async () => {
     const s = setup(async () => null)
     const out = await runAgent(s.db, input, s.deps)
-    expect(out.handover).toBe(false)
+    expect(out).toMatchObject({ handover: true, reply: 'The team will reply here shortly 🙏' })
     expect(s.notify).toHaveBeenCalledTimes(1)
-    expect(await rows(s.db, 'agent_memory')).toHaveLength(0)
   })
   it('daily limit stops model calls', async () => {
     const s = setup(async () => good, { dailyLimit: 2 })
@@ -92,12 +94,11 @@ describe('the Claude request and repeated failures', () => {
     expect(modelRequest('claude-sonnet-5-6', 's', 'u')).not.toHaveProperty('thinking')
     expect(modelRequest('claude-haiku-4-5', 's', 'u')).not.toHaveProperty('output_config')
   })
-  it('tells the owner why, and hands the chat over on the second failure in a row', async () => {
+  it('tells the owner why, and hands the chat over on the first failure', async () => {
     const s = setup(async () => { throw new Error('Claude refused: 400 credit balance is too low') })
-    expect((await runAgent(s.db, input, s.deps)).handover).toBe(false)
+    expect((await runAgent(s.db, input, s.deps)).handover).toBe(true)
     expect(String(s.notify.mock.calls[0])).toContain('credit balance')
-    expect((await runAgent(s.db, { ...input, text: 'hello?' }, s.deps)).handover).toBe(true)
     await runAgent(s.db, { ...input, text: 'anyone?' }, s.deps)
-    expect(s.callModel).toHaveBeenCalledTimes(2) // silent after the handover: no more model calls
+    expect(s.callModel).toHaveBeenCalledTimes(1) // silent after the handover: no more model calls
   })
 })

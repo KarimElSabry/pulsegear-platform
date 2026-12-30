@@ -78,7 +78,9 @@ export function parseModelAnswer(raw: string | null): Parsed | null {
   const a = raw.indexOf('{'), b = raw.lastIndexOf('}')
   if (a < 0 || b <= a) return null
   try {
-    const j = JSON.parse(raw.slice(a, b + 1)) as Record<string, unknown>
+    // models sometimes press Enter inside a text value (the two-line summary), which JSON does not allow: escape it
+    const json = raw.slice(a, b + 1).replace(/"(?:[^"\\]|\\[\s\S])*"/g, (v) => v.replace(/\r?\n/g, '\\n').replace(/[\t\r]/g, ' '))
+    const j = JSON.parse(json) as Record<string, unknown>
     const reply = cut(j.reply, 900)
     if (!reply) return null
     // models differ: true, "true" and 1 all mean a handover; anything else does not
@@ -136,20 +138,16 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
     const left = (deps.budgetMs ?? 8500) - (Date.now() - started)
     const raw = await deps.callModel(deps.system, user, left)
     parsed = parseModelAnswer(raw)
-    if (!parsed) why = raw ? `the answer was not in the expected format: ${raw.slice(0, 150)}` : 'no answer'
+    if (!parsed) why = raw ? `the answer was not in the expected format (${raw.length} characters). Its end: ${raw.slice(-200)}` : 'no answer'
   } catch (err) { why = err instanceof Error ? err.message : String(err) }
 
   if (!parsed) {
-    // One failure is usually a one-off: ask the customer to send it again. Two in a row: stop and hand the chat to the owner.
-    const { data: last } = await db.from('agent_leads').select('reason').eq('chat_key', input.id).order('created_at', { ascending: false }).limit(1)
-    const again = ((last as { reason: string | null }[] | null) ?? [])[0]?.reason === 'agent error'
-    const reply = again
-      ? (arabic(shown) || !shown ? 'الفريق هيرد عليك هنا في أقرب وقت 🙏' : 'The team will reply here shortly 🙏')
-      : (arabic(shown) || !shown ? 'معلش، حصلت مشكلة بسيطة عندنا. ممكن تبعت رسالتك تاني؟ 🙏' : 'Sorry, small hiccup on our side. Could you send that again? 🙏')
-    if (again) await db.from('agent_memory').upsert({ chat_key: input.id, history: `${past} Customer: ${shown}`.trim().slice(-MEMORY_CHARS), handed_over_until: new Date(now.getTime() + TAG_GRACE_MINUTES * 60_000).toISOString(), updated_at: now.toISOString() }, { onConflict: 'chat_key' })
-    await log({ handover: again, reply, reason: again ? 'agent failed twice' : 'agent error' })
-    await deps.notify(`⚠️ <b>Agent could not answer</b> (${again ? 'twice in a row, the chat is now yours' : 'the customer was asked to send it again'})\n${who}\n"${esc(shown.slice(0, 200))}"\nWhy: ${esc(why.slice(0, 300))}`)
-    return { reply, handover: again, customerText: shown }
+    // Any failure goes straight to the owner: the customer is never asked to send the message again.
+    const reply = arabic(shown) || !shown ? 'الفريق هيرد عليك هنا في أقرب وقت 🙏' : 'The team will reply here shortly 🙏'
+    await db.from('agent_memory').upsert({ chat_key: input.id, history: `${past} Customer: ${shown}`.trim().slice(-MEMORY_CHARS), handed_over_until: new Date(now.getTime() + TAG_GRACE_MINUTES * 60_000).toISOString(), updated_at: now.toISOString() }, { onConflict: 'chat_key' })
+    await log({ handover: true, reply, reason: 'agent error' })
+    await deps.notify(`⚠️ <b>Agent could not answer, the chat is now yours</b>\n${who}\n"${esc(shown.slice(0, 200))}"\nWhy: ${esc(why.slice(0, 300))}`)
+    return { reply, handover: true, customerText: shown }
   }
 
   // Our pages do not have the answer: a stronger model looks it up while the customer reads "one moment"; ManyChat then asks for the result (collectAnswer).
