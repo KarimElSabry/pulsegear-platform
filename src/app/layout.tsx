@@ -1,5 +1,6 @@
 // src/app/layout.tsx
 
+import AnnouncementBar from '@/components/layout/AnnouncementBar'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
@@ -80,6 +81,7 @@ export default function RootLayout({
         <MarketingTracker />
         <PromotionsProvider>
         <CartProvider>
+          <AnnouncementBar />
           <CampaignBar />
           <Header />
           <main className="flex-1">{children}</main>

@@ -7,15 +7,23 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { SITE_URL } from '@/lib/site'
 import { buildBotFeed } from '@/lib/bot-feed'
 import { botSearch } from '@/lib/bot-search'
+import { visible } from '@/lib/visible'
 import type { TrackResult } from '@/app/track-order/actions'
 
 const ORDER = /PG-[0-9A-F]{8}/i
 
-export function pickOrderAndDigits(text: string): { order: string; last4: string } | null {
+export function pickOrderAndDigits(raw: string): { order: string; last4: string } | null {
+  const text = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
   const m = text.match(ORDER)
   if (!m) return null
   const d = text.replace(ORDER, ' ').match(/(?<!\d)\d{4}(?!\d)/)
   return d ? { order: m[0].toUpperCase(), last4: d[0] } : null
+}
+
+/** Watches listed by clients, public on /marketplace, so a seller who asks "where is my listing?" gets its link. Never recommended to buyers. */
+async function clientListings(db: SupabaseClient): Promise<string> {
+  const { data } = await db.from('products').select('*').eq('client_listing', true).order('id', { ascending: false }).limit(60)
+  return (visible(data) as { id: number; title: string; status: string }[]).map((p) => `#${p.id} ${p.title} | ${p.status} | ${SITE_URL}/products/${p.id}`).join('\n')
 }
 
 export async function buildBotContext(db: SupabaseClient, text: string, track: (order: string, last4: string) => Promise<TrackResult>) {
@@ -38,6 +46,8 @@ export async function buildBotContext(db: SupabaseClient, text: string, track: (
     marketplaceUrl: `${SITE_URL}/marketplace`,
     sellUrl: `${SITE_URL}/sell`,
     campaigns: feed.campaigns,
+    myWatchesUrl: `${SITE_URL}/account/watches`,
+    clientListings: await clientListings(db),
     catalog,
     matches: { products: search.products, articles: search.articles },
     tracking,

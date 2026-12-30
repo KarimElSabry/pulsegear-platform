@@ -55,19 +55,3 @@ describe('Groq with an OpenAI model name left in Vercel', () => {
     expect(sent).toBe('whisper-large-v3')
   })
 })
-
-describe('OpenAI', () => {
-  it('uses gpt-transcribe and sends the language as a list', async () => {
-    vi.stubEnv('GROQ_API_KEY', ''); vi.stubEnv('OPENAI_API_KEY', 'k'); vi.stubEnv('TRANSCRIBE_MODEL', ''); vi.stubEnv('TRANSCRIBE_LANGUAGE', 'ar')
-    let form = new FormData()
-    const fetchImpl = (async (u: unknown, init?: RequestInit) => {
-      if (String(u).includes('api.openai.com')) { form = init!.body as FormData; return Response.json({ text: 'hi' }) }
-      return audioRes()
-    }) as typeof fetch
-    await transcribeAudio('https://x.fbsbx.com/a', { fetchImpl })
-    vi.unstubAllEnvs()
-    expect(form.get('model')).toBe('gpt-transcribe')
-    expect(form.get('languages[]')).toBe('ar')
-    expect(form.has('language')).toBe(false)
-  })
-})

@@ -63,6 +63,14 @@ describe('paying an order online', () => {
     const db = shop(); db.tables.deals[0].status = 'deposit_paid'
     expect((await startPayment(db as never, order(), { create: ok })).ok).toBe(false)
   })
+  it('an order already moved along, with no money recorded, can still be paid and is not moved back', async () => {
+    const db = shop(); db.tables.deals[0].status = 'egypt_handling'; db.tables.deals[1].status = 'egypt_handling'
+    expect((await startPayment(db as never, order(), { create: ok })).ok).toBe(true)
+    const { settlePayment } = await import('../online-payment-service')
+    expect(await settlePayment(db as never, paidCall(String(db.tables.online_payments[0].reference)))).toBe('paid')
+    expect(db.tables.deals.map((d) => [d.status, d.deposit_amount_egp, d.remaining_amount_egp])).toEqual([['egypt_handling', 600, 0], ['egypt_handling', 400, 0]])
+    expect((await startPayment(db as never, order(), { create: ok })).ok).toBe(false)
+  })
   it('a signed PAID marks every item paid in full, once', async () => {
     const db = shop(); const notify = vi.fn(async () => true)
     await startPayment(db as never, order(), { create: ok })

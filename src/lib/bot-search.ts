@@ -54,16 +54,19 @@ export async function botSearch(db: SupabaseClient, q: string): Promise<BotSearc
   const need = Math.ceil(words.length * 0.6)
   const score = (text: string) => { const t = text.toLowerCase().replace(/[™®©]/g, ''); return words.filter((w) => t.includes(w)).length }
   const hit = (text: string) => score(text) >= need
+  // "compare the 165 and the 265": a model number in the title is enough, whatever the other words are
+  const numbers: string[] = normalizeQuery(q).match(/(?<!\d)\d{2,4}(?!\d)/g) ?? []
+  const named = (title: string) => (title.match(/\d+/g) ?? []).some((n) => numbers.includes(n))
 
   const { data } = await db.from('products').select('*').eq('status', 'available').limit(500)
   const products = (visible(data) as { id: number; title: string; brand: string | null; category: string | null; description: string | null; price_egp: number; client_listing?: boolean | null }[])
     .filter((p) => p.client_listing !== true) // client watches are never promoted by the agent
-    .map((p) => ({ p, n: score(`${p.title} ${p.brand ?? ''} ${p.category ?? ''} ${p.description ?? ''}`) }))
+    .map((p) => ({ p, n: score(`${p.title} ${p.brand ?? ''} ${p.category ?? ''} ${p.description ?? ''}`) + (named(p.title) ? 10 : 0) }))
     .filter((x) => x.n >= need)
     .sort((a, b) => b.n - a.n)
     .slice(0, 8)
     .map((x) => x.p)
-    .map((p) => ({ id: Number(p.id), title: p.title, brand: p.brand ?? '', category: p.category ?? '', priceEgp: Number(p.price_egp), about: (p.description ?? '').slice(0, 500), url: `${SITE_URL}/products/${p.id}` }))
+    .map((p) => ({ id: Number(p.id), title: p.title, brand: p.brand ?? '', category: p.category ?? '', priceEgp: Number(p.price_egp), about: (p.description ?? '').slice(0, 1000), url: `${SITE_URL}/products/${p.id}` }))
 
   const articles = posts.filter((a) => hit(`${a.title} ${a.titleAr ?? ''} ${a.excerpt}`)).slice(0, 4).map((a) => ({ title: a.title, summary: a.excerpt, url: `${SITE_URL}${postHref(a)}` }))
   return { query, products, articles }

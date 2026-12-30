@@ -20,6 +20,9 @@ type Db = SupabaseClient
 type PaymentRow = { id: string; checkout_id: string; order_code: string; reference: string; amount_egp: number; status: 'created' | 'paid'; created_at: string }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>]/g, '')
 const money = (n: number) => `${Math.round(n).toLocaleString('en-US')} EGP`
+// Is money already recorded on this item? Moving an order along (sourcing, shipping...) is not a payment, so those stay payable.
+type DealMoney = { status: string; deposit_paid_at?: string | null; deposit_amount_egp?: number | null }
+const hasMoney = (d: DealMoney) => !!d.deposit_paid_at || Number(d.deposit_amount_egp) > 0 || ['deposit_paid', 'delivered', 'remaining_pending', 'completed'].includes(d.status)
 
 /** EasyKash wants the Egyptian form 01xxxxxxxxx; orders may hold +20 1xx or 0020 1xx. */
 export const localMobile = (phone: string) => { const d = phone.replace(/\D/g, '').replace(/^00/, ''); return d.startsWith('20') && d.length === 12 ? `0${d.slice(2)}` : d }
@@ -42,10 +45,10 @@ export async function startPayment(db: Db, order: OrderRow, deps: StartDeps = {}
   if (order.status !== 'approved') return { ok: false, message: 'Online payment opens as soon as we confirm that your items are available. We will let you know.' }
   if (await paidOnline(db, order.id)) return { ok: false, message: 'This order is already paid. Thank you!' }
   if (await hasClientItem(db, order.id)) return { ok: false, message: 'This order includes an item listed by a client, so it cannot be paid online. Please use the deposit option below.' }
-  // only when nothing was paid yet: every item still waits for its deposit
-  const { data: deals } = await db.from('deals').select('id, status').eq('checkout_id', order.id)
-  const live = ((deals as { id: string; status: string }[] | null) ?? []).filter((d) => d.status !== 'cancelled')
-  if (live.length === 0 || live.some((d) => d.status !== 'deposit_pending')) return { ok: false, message: 'A payment is already recorded for this order. Please message us to pay the rest.' }
+  // only when nothing was paid yet
+  const { data: deals } = await db.from('deals').select('id, status, deposit_paid_at, deposit_amount_egp').eq('checkout_id', order.id)
+  const live = ((deals as (DealMoney & { id: string })[] | null) ?? []).filter((d) => d.status !== 'cancelled')
+  if (live.length === 0 || live.some(hasMoney)) return { ok: false, message: 'A payment is already recorded for this order. Please message us to pay the rest.' }
   const amount = Math.round(Number(order.total_egp))
   if (!(amount > 0)) return { ok: false, message: 'This order has nothing to pay.' }
 
@@ -82,11 +85,12 @@ export async function settlePayment(db: Db, p: { reference: string; amount: numb
   const fee = estimateFee(p.method, p.amount)
   if (fee > 0) await db.from('online_payments').update({ fee_egp: fee }).eq('id', pay.id)
 
-  const { data: deals } = await db.from('deals').select('id, selling_price_egp').eq('checkout_id', pay.checkout_id).eq('status', 'deposit_pending')
-  const open = (deals as { id: string; selling_price_egp: number | null }[] | null) ?? []
+  const { data: deals } = await db.from('deals').select('id, status, deposit_paid_at, deposit_amount_egp, selling_price_egp').eq('checkout_id', pay.checkout_id)
+  const open = ((deals as (DealMoney & { id: string; selling_price_egp: number | null })[] | null) ?? []).filter((d) => d.status !== 'cancelled' && !hasMoney(d))
   for (const d of open) {
-    await db.from('deals').update({ status: 'deposit_paid', deposit_paid_at: at, deposit_amount_egp: Number(d.selling_price_egp) || 0, remaining_amount_egp: 0 }).eq('id', d.id).eq('status', 'deposit_pending')
-    await logOrderEvent(db, { dealId: d.id, status: 'deposit_paid', comment: 'We received your full payment online. Thank you! Nothing is due on delivery.' })
+    const status = d.status === 'deposit_pending' ? 'deposit_paid' : d.status // never move an order backwards
+    await db.from('deals').update({ status, deposit_paid_at: at, deposit_amount_egp: Number(d.selling_price_egp) || 0, remaining_amount_egp: 0 }).eq('id', d.id).eq('status', d.status)
+    await logOrderEvent(db, { dealId: d.id, status, comment: 'We received your full payment online. Thank you! Nothing is due on delivery.' })
   }
   const head = `Order ${esc(pay.order_code)} · ${money(p.amount)} · ${esc(p.method)} · EasyKash ref ${esc(p.easykashRef)}`
   if (open.length === 0) await notify(`🚨 <b>Paid online, but the order is not open</b>\n${head}\nThe order was cancelled or already marked paid. Check it and refund through EasyKash if needed.`)

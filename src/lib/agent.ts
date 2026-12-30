@@ -6,13 +6,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildBotContext } from '@/lib/bot-context'
 import { resolveCustomerText } from '@/lib/customer-text'
+import { collectResearch, holdingLine, startResearch, type ResearchDeps } from '@/lib/agent-research'
 import type { TrackResult } from '@/app/track-order/actions'
 
 export type AgentInput = { id: string; firstName: string; igUsername: string; text: string }
-export type AgentOutput = { reply: string; handover: boolean; customerText: string }
+export type AgentOutput = { reply: string; handover: boolean; customerText: string; research?: boolean }
 export type AgentDeps = {
   /** one call to the model; returns its raw text, or null when it failed */
   callModel: (system: string, user: string, msLeft: number) => Promise<string | null>
+  /** web research for spec questions; absent = the ManyChat flow cannot collect a later answer, so the normal answer is sent */
+  research?: ResearchDeps
   track: (order: string, last4: string) => Promise<TrackResult>
   notify: (html: string) => Promise<unknown>
   system: string
@@ -23,7 +26,7 @@ export type AgentDeps = {
   transcribe?: Parameters<typeof resolveCustomerText>[2]
 }
 
-type Parsed = { reply: string; lead: string; handover: boolean; reason: string; product: string; budget: string; summary: string }
+type Parsed = { reply: string; lead: string; handover: boolean; reason: string; product: string; budget: string; summary: string; research: string }
 // After a handover ManyChat adds the tag "human" and stops calling this site, so the agent is silent until the owner removes the tag.
 // ManyChat only calls this site when the tag is absent. A message that still arrives within this short window means the tag was NOT added (ManyChat flow problem): the agent keeps quiet and warns the owner.
 // A message after that means the owner removed the tag: the chat is released and the agent answers again.
@@ -43,14 +46,30 @@ const arabic = (t: string) => /[\u0600-\u06FF]/.test(t)
  * must answer in seconds and can use up the whole answer: Haiku 5.5 gets thinking off, the others the lightest effort.
  * Older models (4.x) reject these settings, so they get none.
  */
-export function modelRequest(model: string, system: string, user: string) {
+export function modelRequest(model: string, system: string, user: string, search = false) {
   return {
     model, max_tokens: 2000,
     ...(/claude-(haiku|sonnet|opus)-5|claude-fable/.test(model) ? { output_config: { effort: 'low' } } : {}),
     ...(/claude-haiku-5/.test(model) ? { thinking: { type: 'disabled' } } : {}),
+    ...(search ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2 }] } : {}), // the basic version: the newer ones run extra code first, too slow here
     system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: user }],
   }
+}
+
+/** Tells the model which language to answer in: left to itself it drifts to Arabic, because its instructions are full of Arabic. */
+export function replyLanguage(text: string): string {
+  const t = text.replace(/^\[voice note[^\]]*\]/, '').replace(/https?:\/\/\S+/g, '')
+  if (arabic(t)) return 'Egyptian Arabic'
+  if ((t.match(/[a-z]{2,}/gi) ?? []).length >= 3) return 'English (Egyptian Arabic only if the message is Arabic written in English letters)'
+  return 'the language the customer used earlier in History; if this is the first message, the language of this message'
+}
+
+/** The order ID and the 4 digits often come in two messages. When we just asked for the 4 digits, put the order ID from the history back next to them. */
+export function withOrderFromHistory(text: string, history: string): string {
+  const order = history.match(/PG-[0-9A-F]{8}/gi)?.at(-1)
+  const asked = /[4٤]/.test(history.split('Agent:').at(-1) ?? '')
+  return order && asked && !/PG-/i.test(text) && /^\D{0,20}[\d٠-٩]{4}\D{0,20}$/.test(text) ? `${order} ${text}` : text
 }
 
 /** The model must answer with one JSON object; anything else counts as a failure. */
@@ -64,7 +83,7 @@ export function parseModelAnswer(raw: string | null): Parsed | null {
     if (!reply) return null
     // models differ: true, "true" and 1 all mean a handover; anything else does not
     const handover = j.handover === true || j.handover === 1 || String(j.handover).toLowerCase() === 'true'
-    return { reply, handover, lead: ['HOT', 'WARM', 'COLD'].includes(String(j.lead)) ? String(j.lead) : 'COLD', reason: cut(j.reason, 60), product: cut(j.product, 200), budget: cut(j.budget, 100), summary: cut(j.summary, 400) }
+    return { reply, handover, lead: ['HOT', 'WARM', 'COLD'].includes(String(j.lead)) ? String(j.lead) : 'COLD', reason: cut(j.reason, 60), product: cut(j.product, 200), budget: cut(j.budget, 100), summary: cut(j.summary, 400), research: cut(j.research, 200) }
   } catch { return null }
 }
 
@@ -72,9 +91,12 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
   const started = Date.now()
   const now = deps.now ? deps.now() : new Date()
   const { plain, shown, voice } = await resolveCustomerText(input.text, '', deps.transcribe)
+  // a photo or an unheard voice note arrives without words: say which one it was, so the answer is about that and not a repeat of the last one
+  const said = shown || (voice.used && !voice.ok && !String(voice.problem).startsWith('not an audio file') ? '(a voice note that could not be heard)' : '(a photo, sticker or file you cannot open)')
+  let webNote: string | null = null
   const who = `${esc(input.firstName)} · instagram.com/${esc(input.igUsername)}`
   const log = (p: Partial<Parsed> & { handover: boolean; reply: string }) =>
-    db.from('agent_leads').insert({ chat_key: input.id, name: input.firstName, instagram: input.igUsername, lead: p.lead ?? null, product: p.product ?? null, budget: p.budget ?? null, summary: p.summary ?? null, handover: p.handover, reason: p.reason || (voice.ok ? null : `voice: ${voice.problem}`), message: shown, reply: p.reply, voice_ok: voice.used ? voice.ok : null })
+    db.from('agent_leads').insert({ chat_key: input.id, name: input.firstName, instagram: input.igUsername, lead: p.lead ?? null, product: p.product ?? null, budget: p.budget ?? null, summary: p.summary ?? null, handover: p.handover, reason: p.reason || (voice.ok ? webNote : `voice: ${voice.problem}`), message: shown, reply: p.reply, voice_ok: voice.used ? voice.ok : null })
 
   const { data: mem } = await db.from('agent_memory').select('history, handed_over_until').eq('chat_key', input.id).maybeSingle()
   const memory = mem as { history: string; handed_over_until: string | null } | null
@@ -99,19 +121,20 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
     return { reply, handover: false, customerText: shown } // not a handover: ManyChat would tag the chat "human" and silence the agent for good
   }
 
-  const ctx = await buildBotContext(db, plain, deps.track)
+  const ctx = await buildBotContext(db, withOrderFromHistory(plain, past), deps.track)
   const { data: ans } = await db.from('agent_answers').select('question, answer').eq('active', true).limit(60)
   const approved = ((ans as { question: string; answer: string }[]) ?? []).map((a) => `Q: ${a.question}\nA: ${a.answer}`).join('\n')
   const user = [
-    `Customer name: ${past ? '(do not use a name)' : usableName(input.firstName) || '(do not use a name)'}`, `History: ${past}`, `Catalog:\n${ctx.catalog}`, `ProductUrl: ${ctx.productUrl}`, `MarketplaceUrl: ${ctx.marketplaceUrl}`, `SellUrl: ${ctx.sellUrl}`,
+    `Customer name: ${past ? '(do not use a name)' : usableName(input.firstName) || '(do not use a name)'}`, `History: ${past}`, `Catalog:\n${ctx.catalog}`, `ProductUrl: ${ctx.productUrl}`, `MarketplaceUrl: ${ctx.marketplaceUrl}`, `SellUrl: ${ctx.sellUrl}`, `MyWatchesUrl: ${ctx.myWatchesUrl}`, `ClientListings:\n${ctx.clientListings}`,
     `Campaigns: ${JSON.stringify(ctx.campaigns)}`, `Matches: ${JSON.stringify(ctx.matches)}`, `Tracking: ${JSON.stringify(ctx.tracking)}`,
-    `Approved answers:\n${approved}`, `Customer message: ${shown}`,
+    `Approved answers:\n${approved}`, `Customer message: ${said}`, `Reply in: ${replyLanguage(plain)}`,
   ].join('\n')
 
   let why = ''
   let parsed: Parsed | null = null
   try {
-    const raw = await deps.callModel(deps.system, user, (deps.budgetMs ?? 8500) - (Date.now() - started))
+    const left = (deps.budgetMs ?? 8500) - (Date.now() - started)
+    const raw = await deps.callModel(deps.system, user, left)
     parsed = parseModelAnswer(raw)
     if (!parsed) why = raw ? `the answer was not in the expected format: ${raw.slice(0, 150)}` : 'no answer'
   } catch (err) { why = err instanceof Error ? err.message : String(err) }
@@ -129,7 +152,11 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
     return { reply, handover: again, customerText: shown }
   }
 
-  const history = `${past} Customer: ${shown} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)
+  // Our pages do not have the answer: a stronger model looks it up while the customer reads "one moment"; ManyChat then asks for the result (collectAnswer).
+  const looked = deps.research && parsed.research && !parsed.handover ? await startResearch(db, { chatKey: input.id, question: parsed.research, fallback: parsed.reply }, deps.research, parseModelAnswer, now) : null
+  if (looked) { parsed.reply = looked.reply; webNote = looked.note }
+
+  const history = `${past} Customer: ${said} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)
   await db.from('agent_memory').upsert({ chat_key: input.id, history, handed_over_until: parsed.handover ? new Date(now.getTime() + TAG_GRACE_MINUTES * 60_000).toISOString() : null, updated_at: now.toISOString() }, { onConflict: 'chat_key' })
   await log(parsed)
   if (parsed.handover) await deps.notify([
@@ -137,5 +164,19 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
     parsed.product && `Product: ${esc(parsed.product)}`, parsed.budget && `Budget: ${esc(parsed.budget)}`,
     esc(parsed.summary), `Customer wrote: "${esc(shown.slice(0, 300))}"`, `We answered: "${esc(parsed.reply.slice(0, 300))}"`,
   ].filter(Boolean).join('\n'))
-  return { reply: parsed.reply, handover: parsed.handover, customerText: shown }
+  return { reply: parsed.reply, handover: parsed.handover, customerText: shown, research: looked?.wait === true }
+}
+
+/** ManyChat's second request after "one moment": the researched answer, also put in the chat memory and the log in place of that line. */
+export async function collectAnswer(db: SupabaseClient, input: { id: string; firstName: string; igUsername: string }, notify: AgentDeps['notify'], opts?: Parameters<typeof collectResearch>[2]): Promise<AgentOutput | null> {
+  const found = await collectResearch(db, input.id, opts)
+  if (!found) return null
+  const hold = holdingLine(found.reply)
+  const { data: mem } = await db.from('agent_memory').select('history').eq('chat_key', input.id).maybeSingle()
+  const history = (mem as { history: string } | null)?.history ?? ''
+  const at = history.lastIndexOf(hold)
+  if (at >= 0) await db.from('agent_memory').update({ history: (history.slice(0, at) + found.reply + history.slice(at + hold.length)).slice(-MEMORY_CHARS), handed_over_until: found.handover ? new Date(Date.now() + TAG_GRACE_MINUTES * 60_000).toISOString() : null }).eq('chat_key', input.id)
+  await db.from('agent_leads').update({ reply: found.reply, reason: found.handover ? 'unknown question' : found.note, handover: found.handover }).eq('chat_key', input.id).eq('reply', hold)
+  if (found.handover) await notify(`🔔 <b>Human needed: a spec we could not confirm</b>\n${esc(input.firstName)} · instagram.com/${esc(input.igUsername)}\nWe answered: "${esc(found.reply.slice(0, 400))}"`)
+  return { reply: found.reply, handover: found.handover, customerText: '' }
 }

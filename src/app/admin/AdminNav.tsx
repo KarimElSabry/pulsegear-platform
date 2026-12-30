@@ -18,7 +18,7 @@ const NAV_GROUPS: { title: string; links: { href: string; label: string }[] }[] 
     { href: '/admin/analytics', label: '📊 Analytics' }, { href: '/admin/analytics/sales-performance', label: '💹 Sales Performance' }, { href: '/admin/analytics/reports', label: '📑 Reports' },
     { href: '/admin/milestones', label: '🏆 Milestones' }, { href: '/admin/tax', label: '🧾 Tax' } ] },
   { title: 'Site', links: [
-    { href: '/admin/analytics/traffic', label: '🌐 Traffic' }, { href: '/admin/health', label: '🩺 Health' } ] },
+    { href: '/admin/announcement', label: '📢 Announcement' }, { href: '/admin/analytics/traffic', label: '🌐 Traffic' }, { href: '/admin/health', label: '🩺 Health' } ] },
 ]
 
 export default function AdminNav() {
