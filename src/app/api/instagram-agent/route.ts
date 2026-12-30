@@ -8,7 +8,7 @@ import { createAdminSupabaseClient } from '@/lib/supabase'
 import { safeEqual } from '@/lib/admin-auth'
 import { collectAnswer, modelRequest, runAgent } from '@/lib/agent'
 import { SYSTEM_PROMPT, KNOWLEDGE } from '@/lib/agent-prompt.generated'
-import { sendTelegramMessage } from '@/lib/telegram'
+import { sendAgentAlert } from '@/lib/telegram'
 import { trackOrder } from '@/app/track-order/actions'
 import { SITE_URL } from '@/lib/site'
 import { transcribeAudio } from '@/lib/transcribe'
@@ -59,12 +59,12 @@ export async function POST(req: Request) {
   const track = async (order: string, last4: string) => { const f = new FormData(); f.set('order_code', order); f.set('phone_last4', last4); return trackOrder(null, f) }
   try {
     if (b.research === 'result') {
-      const found = await collectAnswer(createAdminSupabaseClient(), { id, firstName: String(b.first_name ?? '').slice(0, 60), igUsername: String(b.ig_username ?? '').slice(0, 60) }, sendTelegramMessage)
+      const found = await collectAnswer(createAdminSupabaseClient(), { id, firstName: String(b.first_name ?? '').slice(0, 60), igUsername: String(b.ig_username ?? '').slice(0, 60) }, sendAgentAlert)
       if (!found) throw new Error('no research is waiting for this chat')
       return NextResponse.json({ reply: found.reply, handover: found.handover ? 1 : 0, research: 0 }, { headers: { 'Cache-Control': 'no-store' } })
     }
     const out = await runAgent(createAdminSupabaseClient(), { id, firstName: String(b.first_name ?? '').slice(0, 60), igUsername: String(b.ig_username ?? '').slice(0, 60), text: String(b.text ?? '').slice(0, 1500) },
-      { callModel, track, notify: sendTelegramMessage, system, research: b.research === 'on' ? research : undefined, dailyLimit: Number(process.env.AGENT_DAILY_LIMIT) || 400, transcribe: (url) => transcribeAudio(url, { timeoutMs: 5000 }) })
+      { callModel, track, notify: sendAgentAlert, system, research: b.research === 'on' ? research : undefined, dailyLimit: Number(process.env.AGENT_DAILY_LIMIT) || 400, transcribe: (url) => transcribeAudio(url, { timeoutMs: 5000 }) })
     // 1 / 0, not true / false: the ManyChat condition is "handover is 1"
     return NextResponse.json({ ...out, handover: out.handover ? 1 : 0, research: out.research ? 1 : 0 }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {

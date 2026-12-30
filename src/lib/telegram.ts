@@ -6,9 +6,9 @@ export function escapeTelegramHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-export async function sendTelegramMessage(html: string): Promise<boolean> {
-  const token = process.env.TELEGRAM_BOT_TOKEN
-  const chatId = process.env.TELEGRAM_CHAT_ID
+export async function sendTelegramMessage(html: string, to: { token?: string; chatId?: string } = {}): Promise<boolean> {
+  const token = to.token || process.env.TELEGRAM_BOT_TOKEN
+  const chatId = to.chatId || process.env.TELEGRAM_CHAT_ID
   if (!token || !chatId) {
     console.error('[telegram] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set, notification skipped')
     return false
@@ -34,4 +34,12 @@ export async function sendTelegramMessage(html: string): Promise<boolean> {
     console.error('[telegram] sendMessage error:', err instanceof Error ? err.message : err)
     return false
   }
+}
+
+/** The Instagram agent's alerts go to their own bot or chat when AGENT_TELEGRAM_BOT_TOKEN / AGENT_TELEGRAM_CHAT_ID are set. If that fails, the usual chat gets them, so no alert is lost. */
+export async function sendAgentAlert(html: string): Promise<boolean> {
+  const token = process.env.AGENT_TELEGRAM_BOT_TOKEN?.trim()
+  const chatId = process.env.AGENT_TELEGRAM_CHAT_ID?.trim()
+  if ((token || chatId) && (await sendTelegramMessage(html, { token, chatId }))) return true
+  return sendTelegramMessage(html)
 }
