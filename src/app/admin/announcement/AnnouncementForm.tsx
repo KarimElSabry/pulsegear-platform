@@ -12,10 +12,10 @@ export default function AnnouncementForm({ initial }: { initial: Announcement })
     // key: after saving, React resets the form; the values come back from the server
     <form action={action} key={JSON.stringify(initial)} className="mt-6 space-y-4">
       <label className="block text-sm text-zinc-300">English
-        <textarea name="text_en" rows={3} maxLength={MAX_ANNOUNCEMENT} defaultValue={initial.text_en} className={box} />
+        <textarea name="text_en" rows={5} maxLength={MAX_ANNOUNCEMENT} defaultValue={initial.text_en} className={box} />
       </label>
       <label className="block text-sm text-zinc-300">Arabic (optional)
-        <textarea name="text_ar" dir="rtl" rows={3} maxLength={MAX_ANNOUNCEMENT} defaultValue={initial.text_ar} className={box} />
+        <textarea name="text_ar" dir="rtl" rows={5} maxLength={MAX_ANNOUNCEMENT} defaultValue={initial.text_ar} className={box} />
       </label>
       <label className="flex items-center gap-2 text-sm text-zinc-200">
         <input type="checkbox" name="active" defaultChecked={initial.active} /> Show it on the site

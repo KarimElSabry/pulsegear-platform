@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type Announcement = { text_en: string; text_ar: string; active: boolean }
-export const MAX_ANNOUNCEMENT = 200
+export const MAX_ANNOUNCEMENT = 600
 export const SUGGESTED: Announcement = {
   text_en: "Heads up: we're taking a short break to get organised. New order confirmations may take longer than usual. Thank you for your patience.",
   text_ar: 'تنبيه: إحنا واخدين بريك قصير نرتّب فيه أمورنا، فتأكيد الطلبات ممكن يتأخر شوية عن المعتاد. شكراً لصبركم.',
