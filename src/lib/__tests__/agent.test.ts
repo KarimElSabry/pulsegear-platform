@@ -16,6 +16,10 @@ function setup(model: AgentDeps['callModel'], over: Partial<AgentDeps> = {}) {
 const rows = async (db: unknown, t: string) => ((await (db as FakeDb).from(t).select('*')) as { data: unknown[] }).data
 
 describe('parseModelAnswer', () => {
+  it('removes links to other websites, keeps ours', () => {
+    const reply = 'No, it cannot. https://forums.garmin.com/x/1\nSee (https://manuals.plus/a) https://pulsegear-platform.vercel.app/products/15'
+    expect(parseModelAnswer(JSON.stringify({ reply }))?.reply).toBe('No, it cannot.\nSee  https://pulsegear-platform.vercel.app/products/15')
+  })
   it('reads an answer with a real line break inside a text value', () => {
     expect(parseModelAnswer('{\n "reply": "one\ntwo \\"q\\"", "summary": "سطر\nسطر" }')?.reply).toBe('one\ntwo "q"')
   })
@@ -77,6 +81,15 @@ describe('runAgent', () => {
     const out = await runAgent(s.db, input, s.deps)
     expect(out).toMatchObject({ handover: true, reply: 'The team will reply here shortly 🙏' })
     expect(s.notify).toHaveBeenCalledTimes(1)
+  })
+  it('gives the model the ad the customer clicked, and remembers it', async () => {
+    const seen: string[] = []
+    const s = setup(async (_sys, user) => { seen.push(user); return good })
+    await runAgent(s.db, { ...input, text: '', ad: 'FR 970 offer' }, s.deps)
+    await runAgent(s.db, { ...input, text: 'details?' }, s.deps)
+    expect(seen[0]).toContain('Ad they clicked: FR 970 offer')
+    expect(seen[0]).toContain('they tapped our ad')
+    expect(seen[1]).toContain('[They came from our ad: FR 970 offer]')
   })
   it('daily limit stops model calls', async () => {
     const s = setup(async () => good, { dailyLimit: 2 })

@@ -7,6 +7,7 @@ import { after, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import { safeEqual } from '@/lib/admin-auth'
 import { collectAnswer, modelRequest, runAgent } from '@/lib/agent'
+import { fetchCustomerImage, type CustomerImage } from '@/lib/customer-image'
 import { SYSTEM_PROMPT, KNOWLEDGE } from '@/lib/agent-prompt.generated'
 import { sendAgentAlert } from '@/lib/telegram'
 import { trackOrder } from '@/app/track-order/actions'
@@ -25,13 +26,13 @@ const system = `${SYSTEM_PROMPT}\n\n# KNOWLEDGE FILE\n${KNOWLEDGE}\n${ONLINE_PAY
 
 // ManyChat gives up after about 10 seconds. The model gets what is left of the budget after a voice note was transcribed.
 // A failure is thrown with its reason, so it reaches the owner's Telegram.
-async function askClaude(model: string, sys: string, user: string, ms: number, search = false): Promise<{ text: string; usage: string }> {
+async function askClaude(model: string, sys: string, user: string, ms: number, search = false, image?: CustomerImage): Promise<{ text: string; usage: string }> {
   const key = process.env.ANTHROPIC_API_KEY?.trim()
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set in Vercel')
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify(modelRequest(model, sys, user, search)),
+    body: JSON.stringify(modelRequest(model, sys, user, search, image)),
     signal: AbortSignal.timeout(ms),
   }).catch((e) => { throw new Error(`${model} did not answer within ${Math.round(ms / 1000)}s (${e instanceof Error ? e.name : e})`) })
   if (!res.ok) throw new Error(`Claude refused ${model}: ${res.status} ${(await res.text()).slice(0, 220)}`)
@@ -42,7 +43,7 @@ async function askClaude(model: string, sys: string, user: string, ms: number, s
   if (data.stop_reason === 'max_tokens' || data.stop_reason === 'refusal') throw new Error(`${model} was cut off (stop reason: ${data.stop_reason}, ${data.usage?.output_tokens ?? '?'} tokens written)`)
   return { text, usage: `${model}: ${data.usage?.server_tool_use?.web_search_requests ?? 0} searches, ${data.usage?.input_tokens ?? 0} in, ${data.usage?.output_tokens ?? 0} out` }
 }
-const callModel = async (sys: string, user: string, msLeft: number) => (await askClaude(process.env.AGENT_MODEL?.trim() || 'claude-haiku-5-5', sys, user, Math.max(2500, Math.min(7500, msLeft)))).text
+const callModel = async (sys: string, user: string, msLeft: number, image?: CustomerImage) => (await askClaude(process.env.AGENT_MODEL?.trim() || 'claude-haiku-5-5', sys, user, Math.max(2500, Math.min(7500, msLeft)), false, image)).text
 const research = {
   ask: (sys: string, user: string) => askClaude(process.env.AGENT_RESEARCH_MODEL?.trim() || 'claude-sonnet-5-6', sys, user, 25_000, true),
   defer: (work: () => Promise<void>) => after(work),
@@ -63,8 +64,8 @@ export async function POST(req: Request) {
       if (!found) throw new Error('no research is waiting for this chat')
       return NextResponse.json({ reply: found.reply, handover: found.handover ? 1 : 0, research: 0 }, { headers: { 'Cache-Control': 'no-store' } })
     }
-    const out = await runAgent(createAdminSupabaseClient(), { id, firstName: String(b.first_name ?? '').slice(0, 60), igUsername: String(b.ig_username ?? '').slice(0, 60), text: String(b.text ?? '').slice(0, 1500) },
-      { callModel, track, notify: sendAgentAlert, system, research: b.research === 'on' ? research : undefined, dailyLimit: Number(process.env.AGENT_DAILY_LIMIT) || 400, transcribe: (url) => transcribeAudio(url, { timeoutMs: 5000 }) })
+    const out = await runAgent(createAdminSupabaseClient(), { id, firstName: String(b.first_name ?? '').slice(0, 60), igUsername: String(b.ig_username ?? '').slice(0, 60), text: String(b.text ?? '').slice(0, 1500), ad: String(b.ad ?? '').slice(0, 600) },
+      { callModel, fetchImage: (url) => fetchCustomerImage(url), track, notify: sendAgentAlert, system, research: b.research === 'on' ? research : undefined, dailyLimit: Number(process.env.AGENT_DAILY_LIMIT) || 400, transcribe: (url) => transcribeAudio(url, { timeoutMs: 5000 }) })
     // 1 / 0, not true / false: the ManyChat condition is "handover is 1"
     return NextResponse.json({ ...out, handover: out.handover ? 1 : 0, research: out.research ? 1 : 0 }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {

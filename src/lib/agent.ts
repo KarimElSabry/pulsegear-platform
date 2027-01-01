@@ -5,15 +5,20 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildBotContext } from '@/lib/bot-context'
-import { resolveCustomerText } from '@/lib/customer-text'
+import { isMediaLink, resolveCustomerText } from '@/lib/customer-text'
+import type { CustomerImage } from '@/lib/customer-image'
 import { collectResearch, holdingLine, startResearch, type ResearchDeps } from '@/lib/agent-research'
 import type { TrackResult } from '@/app/track-order/actions'
+import { SITE_URL } from '@/lib/site'
 
-export type AgentInput = { id: string; firstName: string; igUsername: string; text: string }
+/** ad: what the advert they clicked says, typed by the owner into that ad's ManyChat flow */
+export type AgentInput = { id: string; firstName: string; igUsername: string; text: string; ad?: string }
 export type AgentOutput = { reply: string; handover: boolean; customerText: string; research?: boolean }
 export type AgentDeps = {
   /** one call to the model; returns its raw text, or null when it failed */
-  callModel: (system: string, user: string, msLeft: number) => Promise<string | null>
+  callModel: (system: string, user: string, msLeft: number, image?: CustomerImage) => Promise<string | null>
+  /** downloads a photo the customer sent; absent = the agent says it cannot open pictures */
+  fetchImage?: (url: string) => Promise<CustomerImage | null>
   /** web research for spec questions; absent = the ManyChat flow cannot collect a later answer, so the normal answer is sent */
   research?: ResearchDeps
   track: (order: string, last4: string) => Promise<TrackResult>
@@ -46,14 +51,14 @@ const arabic = (t: string) => /[\u0600-\u06FF]/.test(t)
  * must answer in seconds and can use up the whole answer: Haiku 5.5 gets thinking off, the others the lightest effort.
  * Older models (4.x) reject these settings, so they get none.
  */
-export function modelRequest(model: string, system: string, user: string, search = false) {
+export function modelRequest(model: string, system: string, user: string, search = false, image?: CustomerImage) {
   return {
     model, max_tokens: 2000,
     ...(/claude-(haiku|sonnet|opus)-5|claude-fable/.test(model) ? { output_config: { effort: 'low' } } : {}),
     ...(/claude-haiku-5/.test(model) ? { thinking: { type: 'disabled' } } : {}),
     ...(search ? { tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2 }] } : {}), // the basic version: the newer ones run extra code first, too slow here
     system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-    messages: [{ role: 'user', content: user }],
+    messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } }, { type: 'text', text: user }] : user }],
   }
 }
 
@@ -72,6 +77,14 @@ export function withOrderFromHistory(text: string, history: string): string {
   return order && asked && !/PG-/i.test(text) && /^\D{0,20}[\d٠-٩]{4}\D{0,20}$/.test(text) ? `${order} ${text}` : text
 }
 
+/** Customers only get links to our own site: a web lookup once sent them to forums and manual sites. */
+export const ownLinksOnly = (text: string) => text
+  .replace(/\(?\bhttps?:\/\/[^\s)]+\)?/g, (m) => {
+    const url = m.replace(/^\(|\)$/g, '')
+    try { return new URL(url).host === new URL(SITE_URL).host ? m : '' } catch { return '' }
+  })
+  .replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim()
+
 /** The model must answer with one JSON object; anything else counts as a failure. */
 export function parseModelAnswer(raw: string | null): Parsed | null {
   if (!raw) return null
@@ -81,7 +94,7 @@ export function parseModelAnswer(raw: string | null): Parsed | null {
     // models sometimes press Enter inside a text value (the two-line summary), which JSON does not allow: escape it
     const json = raw.slice(a, b + 1).replace(/"(?:[^"\\]|\\[\s\S])*"/g, (v) => v.replace(/\r?\n/g, '\\n').replace(/[\t\r]/g, ' '))
     const j = JSON.parse(json) as Record<string, unknown>
-    const reply = cut(j.reply, 900)
+    const reply = ownLinksOnly(cut(j.reply, 900))
     if (!reply) return null
     // models differ: true, "true" and 1 all mean a handover; anything else does not
     const handover = j.handover === true || j.handover === 1 || String(j.handover).toLowerCase() === 'true'
@@ -92,13 +105,18 @@ export function parseModelAnswer(raw: string | null): Parsed | null {
 export async function runAgent(db: SupabaseClient, input: AgentInput, deps: AgentDeps): Promise<AgentOutput> {
   const started = Date.now()
   const now = deps.now ? deps.now() : new Date()
-  const { plain, shown, voice } = await resolveCustomerText(input.text, '', deps.transcribe)
+  const resolved = await resolveCustomerText(input.text, '', deps.transcribe)
+  const { plain, shown } = resolved
+  // the voice step saw a picture, not a sound: let the model look at it
+  const image = deps.fetchImage && isMediaLink(input.text) && !shown ? await deps.fetchImage(input.text.trim()) : null
+  const voice = image ? { used: false, ok: true } : resolved.voice
   // a photo or an unheard voice note arrives without words: say which one it was, so the answer is about that and not a repeat of the last one
-  const said = shown || (voice.used && !voice.ok && !String(voice.problem).startsWith('not an audio file') ? '(a voice note that could not be heard)' : '(a photo, sticker or file you cannot open)')
-  let webNote: string | null = null
+  const ad = cut(input.ad, 600)
+  const said = shown || (image ? '(they sent the attached picture)' : ad ? '(they tapped our ad and wrote nothing yet)' : voice.used && !voice.ok && !String(voice.problem).startsWith('not an audio file') ? '(a voice note that could not be heard)' : '(a photo, sticker or file you cannot open)')
+  let webNote: string | null = image ? 'looked at a picture' : null
   const who = `${esc(input.firstName)} · instagram.com/${esc(input.igUsername)}`
   const log = (p: Partial<Parsed> & { handover: boolean; reply: string }) =>
-    db.from('agent_leads').insert({ chat_key: input.id, name: input.firstName, instagram: input.igUsername, lead: p.lead ?? null, product: p.product ?? null, budget: p.budget ?? null, summary: p.summary ?? null, handover: p.handover, reason: p.reason || (voice.ok ? webNote : `voice: ${voice.problem}`), message: shown, reply: p.reply, voice_ok: voice.used ? voice.ok : null })
+    db.from('agent_leads').insert({ chat_key: input.id, name: input.firstName, instagram: input.igUsername, lead: p.lead ?? null, product: p.product ?? null, budget: p.budget ?? null, summary: p.summary ?? null, handover: p.handover, reason: p.reason || (voice.ok ? webNote : `voice: ${voice.problem}`), message: shown || (image ? '[picture]' : ''), reply: p.reply, voice_ok: voice.used ? voice.ok : null })
 
   const { data: mem } = await db.from('agent_memory').select('history, handed_over_until').eq('chat_key', input.id).maybeSingle()
   const memory = mem as { history: string; handed_over_until: string | null } | null
@@ -123,20 +141,20 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
     return { reply, handover: false, customerText: shown } // not a handover: ManyChat would tag the chat "human" and silence the agent for good
   }
 
-  const ctx = await buildBotContext(db, withOrderFromHistory(plain, past), deps.track)
+  const ctx = await buildBotContext(db, `${withOrderFromHistory(plain, past)} ${ad}`.trim(), deps.track) // the ad text also finds the product pages it names
   const { data: ans } = await db.from('agent_answers').select('question, answer').eq('active', true).limit(60)
   const approved = ((ans as { question: string; answer: string }[]) ?? []).map((a) => `Q: ${a.question}\nA: ${a.answer}`).join('\n')
   const user = [
-    `Customer name: ${past ? '(do not use a name)' : usableName(input.firstName) || '(do not use a name)'}`, `History: ${past}`, `Catalog:\n${ctx.catalog}`, `ProductUrl: ${ctx.productUrl}`, `MarketplaceUrl: ${ctx.marketplaceUrl}`, `SellUrl: ${ctx.sellUrl}`, `MyWatchesUrl: ${ctx.myWatchesUrl}`, `ClientListings:\n${ctx.clientListings}`,
+    `Customer name: ${past ? '(do not use a name)' : usableName(input.firstName) || '(do not use a name)'}`, `History: ${past}`, ...(ad ? [`Ad they clicked: ${ad}`] : []), `Catalog:\n${ctx.catalog}`, `ProductUrl: ${ctx.productUrl}`, `MarketplaceUrl: ${ctx.marketplaceUrl}`, `SellUrl: ${ctx.sellUrl}`, `MyWatchesUrl: ${ctx.myWatchesUrl}`, `ClientListings:\n${ctx.clientListings}`,
     `Campaigns: ${JSON.stringify(ctx.campaigns)}`, `Matches: ${JSON.stringify(ctx.matches)}`, `Tracking: ${JSON.stringify(ctx.tracking)}`,
-    `Approved answers:\n${approved}`, `Customer message: ${said}`, `Reply in: ${replyLanguage(plain)}`,
+    `Approved answers:\n${approved}`, `Customer message: ${said}`, `Reply in: ${image && !plain && !past ? 'Egyptian Arabic' : replyLanguage(plain)}`,
   ].join('\n')
 
   let why = ''
   let parsed: Parsed | null = null
   try {
     const left = (deps.budgetMs ?? 8500) - (Date.now() - started)
-    const raw = await deps.callModel(deps.system, user, left)
+    const raw = await deps.callModel(deps.system, user, left, image ?? undefined)
     parsed = parseModelAnswer(raw)
     if (!parsed) why = raw ? `the answer was not in the expected format (${raw.length} characters). Its end: ${raw.slice(-200)}` : 'no answer'
   } catch (err) { why = err instanceof Error ? err.message : String(err) }
@@ -154,7 +172,8 @@ export async function runAgent(db: SupabaseClient, input: AgentInput, deps: Agen
   const looked = deps.research && parsed.research && !parsed.handover ? await startResearch(db, { chatKey: input.id, question: parsed.research, fallback: parsed.reply }, deps.research, parseModelAnswer, now) : null
   if (looked) { parsed.reply = looked.reply; webNote = looked.note }
 
-  const history = `${past} Customer: ${said} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)
+  const seenAd = ad && !past.includes(ad) ? ` [They came from our ad: ${ad}]` : '' // follow-up messages go through the normal flow, without the ad
+  const history = `${past}${seenAd} Customer: ${said} Agent: ${parsed.reply}`.trim().slice(-MEMORY_CHARS)
   await db.from('agent_memory').upsert({ chat_key: input.id, history, handed_over_until: parsed.handover ? new Date(now.getTime() + TAG_GRACE_MINUTES * 60_000).toISOString() : null, updated_at: now.toISOString() }, { onConflict: 'chat_key' })
   await log(parsed)
   if (parsed.handover) await deps.notify([
